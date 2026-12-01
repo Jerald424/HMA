@@ -11,6 +11,7 @@ import { cStyle } from 'src/utils/style';
 import { getLeaveDuration } from 'src/screens/leave/create/useCreate';
 import { YYYYMMDDToJsDate } from 'src/function/dateConversion';
 import HMADivider from 'src/components/styled/atoms/divider';
+import { useUserInfo } from 'src/redux/hooks';
 
 export type Approval = {
   id: string;
@@ -25,6 +26,8 @@ async function fetchPendingApprovals(managerId: number) {
 }
 
 export default function ApprovalsList({ navigation }) {
+  const { data: userData } = useUserInfo();
+  const employeeCode = userData?.result?.data?.basic_info?.employee_code;
   const managerId = useUserId();
   const { spacing, metrics } = useTheme();
   const { data, isFetching, refetch } = useQuery({
@@ -33,7 +36,7 @@ export default function ApprovalsList({ navigation }) {
     enabled: !!managerId,
   });
   const approvals: Approval[] = data?.pending ?? data?.result?.pending ?? [];
-  console.log('approvals: ', approvals);
+
   return (
     <Container padding={0}>
       <FlatList
@@ -59,6 +62,7 @@ export default function ApprovalsList({ navigation }) {
         }
         ListEmptyComponent={() => (isFetching ? null : <NoData />)}
         renderItem={({ item }) => {
+          const isMyLeave = item?.employee_code == employeeCode;
           const isAdvance = item?.salary_advance_id;
           const isAttCorrection = item?.correction_date;
           const dayDuration = getLeaveDuration(
@@ -131,6 +135,12 @@ export default function ApprovalsList({ navigation }) {
                   <View>
                     {isAdvance && <HMAText>{item?.salary_advance_id}</HMAText>}
                     <UrgencyBadge urgency={item?.state} />
+                    {isMyLeave && (
+                      <>
+                        <HMADivider />
+                        <UrgencyBadge urgency={'My Leave'} />
+                      </>
+                    )}
                   </View>
                 </View>
                 {isAdvance && (
@@ -154,10 +164,18 @@ export default function ApprovalsList({ navigation }) {
 export function UrgencyBadge({ urgency }: { urgency?: string }) {
   const { colors, spacing, metrics } = useTheme();
   const isHigh = urgency === 'high';
+  const bg =
+    urgency == 'My Leave' ? colors.success : isHigh ? '#FDE8E8' : '#FFF4D9';
+  const textColor =
+    urgency == 'My Leave'
+      ? colors.background
+      : isHigh
+      ? colors.error
+      : '#A56412';
   return (
     <View
       style={{
-        backgroundColor: isHigh ? '#FDE8E8' : '#FFF4D9',
+        backgroundColor: bg,
         borderRadius: metrics.radius.md,
         paddingHorizontal: spacing.sm,
         paddingVertical: spacing.xs,
@@ -166,7 +184,7 @@ export function UrgencyBadge({ urgency }: { urgency?: string }) {
       <HMAText
         size="small"
         style={{
-          color: isHigh ? colors.error : '#A56412',
+          color: textColor,
           // fontWeight: '600',
           textTransform: 'capitalize',
         }}

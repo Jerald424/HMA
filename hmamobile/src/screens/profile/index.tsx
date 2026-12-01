@@ -32,7 +32,7 @@ export default function Profile({ navigation }) {
 
         <Offices />
         <HMADivider />
-        <TouchableOpacity
+        {/* <TouchableOpacity
           onPress={() => navigation?.navigate('Profile Edit')}
           hitSlop={10}
           style={{ alignSelf: 'flex-end', marginRight: spacing.md }}
@@ -44,7 +44,7 @@ export default function Profile({ navigation }) {
           >
             Edit Profile
           </HMAText>
-        </TouchableOpacity>
+        </TouchableOpacity> */}
         <HMADivider />
 
         <CardWithFields
