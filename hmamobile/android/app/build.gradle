@@ -76,10 +76,18 @@ def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 def keystorePropertiesFile = file("key.properties")
 def keystoreProperties = new Properties()
 if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 
-    android {
+def requiredReleaseSigningProperties = ["keyAlias", "keyPassword", "storeFile", "storePassword"]
+def releaseKeystorePath = keystoreProperties.getProperty("storeFile")
+def releaseKeystoreFile = releaseKeystorePath ? file(releaseKeystorePath) : null
+def releaseSigningConfigured = requiredReleaseSigningProperties.every { property ->
+    def value = keystoreProperties.getProperty(property)
+    value != null && !value.trim().isEmpty()
+} && releaseKeystoreFile?.isFile()
+
+android {
         ndkVersion rootProject.ext.ndkVersion
         buildToolsVersion rootProject.ext.buildToolsVersion
         compileSdk rootProject.ext.compileSdkVersion
@@ -94,8 +102,8 @@ if (keystorePropertiesFile.exists()) {
             applicationId "com.hmamobile"
             minSdkVersion rootProject.ext.minSdkVersion
             targetSdkVersion rootProject.ext.targetSdkVersion
-            versionCode 1
-            versionName "1.0"
+            versionCode 8
+            versionName "1.8"
         }
         signingConfigs {
             debug {
@@ -104,11 +112,13 @@ if (keystorePropertiesFile.exists()) {
                 keyAlias 'androiddebugkey'
                 keyPassword 'android'
             }
+            if (releaseSigningConfigured) {
                 release {
-                keyAlias keystoreProperties['keyAlias']
-                keyPassword keystoreProperties['keyPassword']
-                storeFile file(keystoreProperties['storeFile'])
-                storePassword keystoreProperties['storePassword']
+                    keyAlias keystoreProperties['keyAlias']
+                    keyPassword keystoreProperties['keyPassword']
+                    storeFile releaseKeystoreFile
+                    storePassword keystoreProperties['storePassword']
+                }
             }
         }
         buildTypes {
@@ -117,7 +127,9 @@ if (keystorePropertiesFile.exists()) {
             }
            
             release {
-                signingConfig signingConfigs.release
+                if (releaseSigningConfigured) {
+                    signingConfig signingConfigs.release
+                }
                 minifyEnabled false
                 shrinkResources false
                 proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
@@ -125,6 +137,18 @@ if (keystorePropertiesFile.exists()) {
 
         }
     }
+
+if (!releaseSigningConfigured) {
+    tasks.configureEach { task ->
+        if (task.name == "packageRelease" || task.name == "packageReleaseBundle") {
+            task.doFirst {
+                throw new org.gradle.api.GradleException(
+                    "Cannot package a release build: configure android/app/key.properties with a valid release keystore."
+                )
+            }
+        }
+    }
+}
 
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
