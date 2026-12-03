@@ -1,9 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
-import { useImperativeHandle, useState } from 'react';
+import { useImperativeHandle, useRef, useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import HMAButton from 'src/components/styled/atoms/button';
 import HMADivider from 'src/components/styled/atoms/divider';
 import HMAText from 'src/components/styled/atoms/text';
+import Toast, { toastRefFn } from 'src/components/styled/atoms/toast';
 import HMAModalLoader from 'src/components/styled/molecules/loader/modalLoader';
 import HMAModalOrganism from 'src/components/styled/organism/modal';
 import { formatAttendanceDate } from 'src/function/dateConversion';
@@ -40,6 +41,7 @@ export default function ProjectSelection({
   ref?: React.RefObject<ProjectSelectionRefProp | null>;
   onSettled?: () => void;
 }) {
+  const toastRef = useRef<toastRefFn>(null);
   const [state, setState] = useState<'in' | 'out'>();
   const [selectedOffice, setSelectedOffice] = useState<any>();
   console.log('selectedOffice: ', selectedOffice);
@@ -79,6 +81,10 @@ export default function ProjectSelection({
           console.log('data: ', data);
         },
         onError(error) {
+          toastRef.current?.showToast?.(
+            error?.message ?? JSON.stringify(error),
+            'error',
+          );
           console.log('error: ', error);
         },
         onSettled() {
@@ -95,76 +101,82 @@ export default function ProjectSelection({
   const hasMultipleOffices = (matchedOffice?.length ?? 0) > 1;
 
   return (
-    <HMAModalOrganism
-      isVisible={!!state}
-      avatarProps={{ source: require('src/assets/color-icons/gps.png') }}
-      descriptionProps={
-        hasMultipleOffices
-          ? {
-              children: `Select the office you want to check ${state} for:`,
-            }
-          : {
-              children: `You are about to check ${state} for ${
-                selectedOffice?.name ?? matchedOffice?.[0]?.name
-              }`,
-            }
-      }
-    >
-      <ScrollView style={{ maxHeight: SCREEN_HEIGHT / 2 }}>
-        {hasMultipleOffices ? (
-          <>
-            <HMADivider />
-            <View style={{ gap: 8 }}>
-              {matchedOffice?.map((office: any, index: number) => {
-                const isSelected = selectedOffice?.id === office?.id;
+    <>
+      <Toast ref={toastRef} showMs={10000} />
 
-                return (
-                  <TouchableOpacity
-                    key={office?.id ?? `${office?.name}-${index}`}
-                    onPress={() => setSelectedOffice(office)}
-                    style={{
-                      borderWidth: 1,
-                      borderRadius: 8,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                      backgroundColor: isSelected
-                        ? colors.primary + '20'
-                        : colors.background,
-                      paddingVertical: 10,
-                      paddingHorizontal: 12,
-                      marginBottom: 8,
-                    }}
-                  >
-                    <HMAText size="small">{office?.name}</HMAText>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </>
-        ) : null}
-      </ScrollView>
-      <HMADivider />
+      <HMAModalOrganism
+        isVisible={!!state}
+        avatarProps={{ source: require('src/assets/color-icons/gps.png') }}
+        descriptionProps={
+          hasMultipleOffices
+            ? {
+                children: `Select the office you want to check ${state} for:`,
+              }
+            : {
+                children: `You are about to check ${state} for ${
+                  selectedOffice?.name ?? matchedOffice?.[0]?.name
+                }`,
+              }
+        }
+      >
+        <ScrollView style={{ maxHeight: SCREEN_HEIGHT / 2 }}>
+          {hasMultipleOffices ? (
+            <>
+              <HMADivider />
+              <View style={{ gap: 8 }}>
+                {matchedOffice?.map((office: any, index: number) => {
+                  const isSelected = selectedOffice?.id === office?.id;
 
-      <View style={{ flexDirection: 'row' }}>
-        <HMAButton
-          variant="ghost"
-          color="error"
-          size="sm"
-          style={{ flex: 1 }}
-          title="Cancel"
-          onPress={handleCloseModal}
-        />
-        <HMADivider variant="vertical" />
-        <HMAButton
-          disabled={isLoadingMarkAtt}
-          isLoading={isLoadingMarkAtt}
-          variant="ghost"
-          color="success"
-          size="sm"
-          style={{ flex: 1 }}
-          title="Ok"
-          onPress={handleConfirm}
-        />
-      </View>
-    </HMAModalOrganism>
+                  return (
+                    <TouchableOpacity
+                      key={office?.id ?? `${office?.name}-${index}`}
+                      onPress={() => setSelectedOffice(office)}
+                      style={{
+                        borderWidth: 1,
+                        borderRadius: 8,
+                        borderColor: isSelected
+                          ? colors.primary
+                          : colors.border,
+                        backgroundColor: isSelected
+                          ? colors.primary + '20'
+                          : colors.background,
+                        paddingVertical: 10,
+                        paddingHorizontal: 12,
+                        marginBottom: 8,
+                      }}
+                    >
+                      <HMAText size="small">{office?.name}</HMAText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </>
+          ) : null}
+        </ScrollView>
+        <HMADivider />
+
+        <View style={{ flexDirection: 'row' }}>
+          <HMAButton
+            variant="ghost"
+            color="error"
+            size="sm"
+            style={{ flex: 1 }}
+            title="Cancel"
+            onPress={handleCloseModal}
+          />
+          <HMADivider variant="vertical" />
+          <HMAButton
+            disabled={isLoadingMarkAtt}
+            isLoading={isLoadingMarkAtt}
+            variant="ghost"
+            color="success"
+            size="sm"
+            style={{ flex: 1 }}
+            title="Ok"
+            onPress={handleConfirm}
+          />
+        </View>
+      </HMAModalOrganism>
+    </>
   );
 }
