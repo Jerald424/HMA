@@ -86,6 +86,21 @@ You've successfully run and modified your React Native App. :partying_face:
 
 If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
 
+## Android release updates
+
+The Android application ID is `com.hmamobile`. Increase `versionCode` for each update so Android accepts it over an older installation. Release updates must also be signed with the same keystore as the installed app.
+
+Create `android/app/key.properties` locally with the credentials for the original release key:
+
+```properties
+keyAlias=your-original-key-alias
+keyPassword=your-original-key-password
+storeFile=my-release-key.keystore
+storePassword=your-original-store-password
+```
+
+Keep the properties file and keystore private; both are ignored by Git. Do not generate a replacement key for an update. Build the release APK from `android/` using `.\gradlew.bat :app:assembleRelease` on Windows or `./gradlew :app:assembleRelease` on macOS/Linux. If the original signing key is unavailable, Android cannot install this as an update; recover the key or use a fresh install (which removes the existing app and may lose its local data).
+
 # Learn More
 
 To learn more about React Native, take a look at the following resources:
