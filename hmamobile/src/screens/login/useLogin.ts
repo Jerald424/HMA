@@ -175,7 +175,7 @@ export default function useLogin() {
             return alertRef?.current?.showAlert?.({
               message: response?.result?.message ?? 'Something went wrong',
             });
-          onSuccess(response);
+          onSuccess(response, undefined, data?.url);
         },
       },
     );

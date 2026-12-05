@@ -11,13 +11,34 @@ import useGeofenceRestriction from '../hooks/useGeofenceRestriction';
 import { useModal } from 'react-native-modalfy';
 import { faceVerifyRefProp } from 'src/components/layout/faceVerify';
 import { IS_ANDROID } from 'src/utils/variables';
+import {
+  ensureBackgroundLocationPermission,
+  ensureCheckoutNotificationPermission,
+} from 'src/function/locationPermission';
+import {
+  startOfficeTracking,
+  stopOfficeTracking,
+} from 'src/native/OfficeGeofence';
+
+type TrackableOffice = {
+  project?: { id?: number | string };
+  lat?: number | string | null;
+  long?: number | string | null;
+  radius?: number | string | null;
+};
+
+type AttendanceUserInfo = {
+  offices?: TrackableOffice[];
+  isFaceVerify?: boolean;
+};
 
 export default function useFooter({
   userLocation,
 }: {
   userLocation: { longitude: number; latitude: number };
 }) {
-  const { data: userInfo } = useUserInfo();
+  const { data: userInfoData } = useUserInfo();
+  const userInfo = userInfoData as AttendanceUserInfo | null;
   const [modalType, setModalType] = useState('');
   const alertRef = useRef<alertRefProp>(null);
   const officesRef = useRef(null);
@@ -51,9 +72,9 @@ export default function useFooter({
       return userInfo?.offices?.find(office =>
         isInsideGeofence(
           {
-            latitude: office?.lat,
-            longitude: office?.long,
-            radius: office?.radius,
+            latitude: Number(office?.lat),
+            longitude: Number(office?.long),
+            radius: Number(office?.radius),
           },
           userLocation?.latitude,
           userLocation?.longitude,
@@ -81,15 +102,49 @@ export default function useFooter({
     afterVerify();
   };
 
-  const onAttendance = (arg?: { project_id: number }) => {
+  const onAttendance = async (arg?: { project_id: number }) => {
     // arg = arg ?? {
     //   project_id: matchedOffice?.project?.id,
     //   latitude: userLocation?.latitude,
     //   longitude: userLocation?.longitude,
     // };
+    const projectId = arg?.project_id ?? matchedOffice?.project?.id;
+    const trackingOffice = userInfo?.offices?.find(
+      office => String(office?.project?.id) === String(projectId),
+    );
+    const hasOfficeCoordinates =
+      trackingOffice?.lat !== null &&
+      trackingOffice?.lat !== undefined &&
+      trackingOffice?.long !== null &&
+      trackingOffice?.long !== undefined;
+    const officeLatitude = Number(trackingOffice?.lat);
+    const officeLongitude = Number(trackingOffice?.long);
+    const officeRadius = Number(trackingOffice?.radius);
+    const canTrackOffice =
+      projectId !== undefined &&
+      projectId !== null &&
+      hasOfficeCoordinates &&
+      Number.isFinite(officeLatitude) &&
+      Number.isFinite(officeLongitude) &&
+      Number.isFinite(officeRadius) &&
+      officeRadius > 0;
+    let hasBackgroundPermission = false;
+    let hasNotificationPermission = false;
+    if (isIn && canTrackOffice && IS_ANDROID) {
+      try {
+        hasBackgroundPermission = await ensureBackgroundLocationPermission();
+        if (hasBackgroundPermission) {
+          hasNotificationPermission =
+            await ensureCheckoutNotificationPermission();
+        }
+      } catch (error) {
+        console.error('Unable to request office tracking permissions:', error);
+      }
+    }
+
     const payload = {
       type: isIn ? 'in' : 'out',
-      project_id: arg?.project_id ?? matchedOffice?.project?.id,
+      project_id: projectId,
       latitude: userLocation?.latitude,
       longitude: userLocation?.longitude,
       date: makeColonDate(new Date()),
@@ -103,11 +158,52 @@ export default function useFooter({
       {
         onSuccess(data) {
           console.log('DATA: ', data);
-          alertRef?.current?.showAlert?.({
-            variant: 'success',
-            message: `Check ${isIn ? 'in' : 'out'} successfully`,
-            title: 'Success',
-          });
+          if (isIn && canTrackOffice && hasBackgroundPermission) {
+            startOfficeTracking(
+              projectId,
+              officeLatitude,
+              officeLongitude,
+              officeRadius,
+              'direct',
+            ).catch(error => {
+              console.error('Unable to start office background tracking:', error);
+              alertRef?.current?.showAlert?.({
+                variant: 'error',
+                message:
+                  'Check-in succeeded, but automatic checkout could not be started.',
+                title: 'Background tracking unavailable',
+              });
+            });
+          } else if (!isIn) {
+            stopOfficeTracking().catch(error => {
+              console.error('Unable to stop office background tracking:', error);
+            });
+          }
+          const needsBackgroundPermission =
+            isIn && canTrackOffice && IS_ANDROID && !hasBackgroundPermission;
+          const needsNotificationPermission =
+            isIn && canTrackOffice && IS_ANDROID && !hasNotificationPermission;
+          alertRef?.current?.showAlert?.(
+            needsBackgroundPermission
+              ? {
+                  variant: 'error',
+                  message:
+                    'Check-in succeeded, but background location permission is required for automatic checkout.',
+                  title: 'Background tracking unavailable',
+                }
+              : needsNotificationPermission
+              ? {
+                  variant: 'error',
+                  message:
+                    'Automatic checkout will work, but notifications are disabled. Allow notifications to be alerted when checked out.',
+                  title: 'Checkout notifications disabled',
+                }
+              : {
+                  variant: 'success',
+                  message: `Check ${isIn ? 'in' : 'out'} successfully`,
+                  title: 'Success',
+                },
+          );
         },
         onError(error) {
           console.log('error: ', error);

@@ -139,6 +139,8 @@ if (keystorePropertiesFile.exists()) {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 
     // ML Kit face detection
     implementation 'com.google.mlkit:face-detection:16.1.5'
