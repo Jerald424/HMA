@@ -62,6 +62,8 @@ export default function ApprovalsList({ navigation }) {
         }
         ListEmptyComponent={() => (isFetching ? null : <NoData />)}
         renderItem={({ item }) => {
+          const isPayslipDownloadRequest = item?.payslip_download?.payslip_id;
+
           const isMyLeave = item?.employee_code == employeeCode;
           const isAdvance = item?.salary_advance_id;
           const isAttCorrection = item?.correction_date;
@@ -103,8 +105,11 @@ export default function ApprovalsList({ navigation }) {
                       style={{ marginTop: spacing.xs }}
                     >
                       Type: {item.type}{' '}
-                      {!(isAdvance || isAttCorrection) &&
-                        `(${item?.leave_type})`}
+                      {!(
+                        isAdvance ||
+                        isAttCorrection ||
+                        isPayslipDownloadRequest
+                      ) && `(${item?.leave_type})`}
                     </HMAText>
 
                     {isAttCorrection ? (
@@ -127,8 +132,14 @@ export default function ApprovalsList({ navigation }) {
                         size="small"
                         style={{ marginTop: 2 }}
                       >
-                        {item?.leave_from_date} to {item?.leave_to_date} (
-                        {dayDuration} Day){+(dayDuration || 0) > 1 && 's'}
+                        {isPayslipDownloadRequest ? (
+                          item?.payslip_download?.payslip_reference
+                        ) : (
+                          <>
+                            {item?.leave_from_date} to {item?.leave_to_date} (
+                            {dayDuration} Day){+(dayDuration || 0) > 1 && 's'}
+                          </>
+                        )}
                       </HMAText>
                     )}
                   </View>

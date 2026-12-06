@@ -1,9 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
+import HMABadge from 'src/components/styled/atoms/badge';
 import HMAButton from 'src/components/styled/atoms/button';
+import HMADivider from 'src/components/styled/atoms/divider';
 import HMALoader from 'src/components/styled/atoms/loader';
+import HMAText from 'src/components/styled/atoms/text';
 import HMATextInputMolecule from 'src/components/styled/molecules/input';
+import { blendWithWhite } from 'src/function/colorCorrection';
 import { useTheme } from 'src/hooks/useTheme';
 import axiosInstance from 'src/services/axiosInstance';
 
@@ -77,7 +81,7 @@ export default function Download({ payslip }: { payslip: any }) {
     requestDownloadMutate(
       {
         payslip_id: payslip?.payslip_id,
-        reason: 'Test reason',
+        reason,
       },
       {
         onSuccess(data) {
@@ -94,7 +98,7 @@ export default function Download({ payslip }: { payslip: any }) {
   };
 
   if (isRequestPending || isLoading) return <HMALoader />;
-  if (true)
+  if (status?.can_request)
     return (
       <>
         <HMATextInputMolecule
@@ -111,15 +115,64 @@ export default function Download({ payslip }: { payslip: any }) {
           isLoading={isPending}
           title="Request Payslip Download"
         />
+        {['rejected', 'approved'].includes(status?.download_status) && (
+          <ShowStatus status={status} />
+        )}
       </>
     );
-  return (
-    <HMAButton
-      variant="ghost"
-      // style={{ margin: spacing.md }}
-      onPress={handleDownload}
-      isLoading={isPending}
-      title="Download Payslip"
-    />
-  );
+  if (status?.download_allowed)
+    return (
+      <>
+        <HMAButton
+          variant="ghost"
+          // style={{ margin: spacing.md }}
+          onPress={handleDownload}
+          isLoading={isPending}
+          title="Download Payslip"
+        />
+        {['rejected', 'approved'].includes(status?.download_status) && (
+          <ShowStatus status={status} />
+        )}
+      </>
+    );
+  if (status?.download_status == 'pending') {
+    return (
+      <>
+        <HMAText
+          align="center"
+          style={{ margin: spacing.md, letterSpacing: 0.5 }}
+          color={'textSecondary'}
+        >
+          Request Pending{' '}
+          {status?.pending_with ? `with ${status?.pending_with}` : ''}
+        </HMAText>
+      </>
+    );
+  }
 }
+
+const ShowStatus = ({ status }: { status: any }) => {
+  const { colors, spacing, metrics } = useTheme();
+  const isRejected = status?.download_status == 'rejected';
+  const color = isRejected ? colors.error : colors.success;
+  return (
+    <>
+      <HMADivider />
+      <View
+        style={{
+          padding: spacing.md,
+          backgroundColor: blendWithWhite(color, 0.8),
+          // borderRadius: metrics.radius.sm,
+        }}
+      >
+        <HMAText color={isRejected ? 'error' : 'success'} size="small">
+          {isRejected
+            ? `Rejected \n Reason: ${
+                status?.rejection_reason || 'No reason provided'
+              }`
+            : 'Approved'}
+        </HMAText>
+      </View>
+    </>
+  );
+};

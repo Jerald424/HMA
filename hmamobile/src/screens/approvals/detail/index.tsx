@@ -14,6 +14,7 @@ import { getLeaveDuration } from 'src/screens/leave/create/useCreate';
 import axiosInstance from 'src/services/axiosInstance';
 import { Approval, UrgencyBadge } from '../list';
 import { ApprovalSteps } from 'src/screens/leave/display';
+import HMALoader from 'src/components/styled/atoms/loader';
 
 type Action = 'approve' | 'reject';
 
@@ -89,6 +90,7 @@ export default function ApprovalDetail({ navigation, route }) {
 
   const isAdvance = approval?.salary_advance_id;
   const isAttCorrection = approval?.correction_date;
+  const isPayslipDownloadRequest = approval?.payslip_download?.payslip_id;
 
   const dayDuration = useMemo(
     () =>
@@ -135,7 +137,18 @@ export default function ApprovalDetail({ navigation, route }) {
           <HMADivider thickness={1} space="sm" />
           <DetailRow label="Request ID" value={approval.id} />
           <DetailRow label="Submitted" value={approval.submitted} />
-          {isAttCorrection ? (
+          {isPayslipDownloadRequest ? (
+            <>
+              <DetailRow
+                label="Month"
+                value={approval?.payslip_download?.month}
+              />
+              <DetailRow
+                label="Reference"
+                value={approval?.payslip_download?.payslip_reference}
+              />
+            </>
+          ) : isAttCorrection ? (
             <>
               <DetailRow
                 label="Correction Ref"
@@ -190,7 +203,9 @@ export default function ApprovalDetail({ navigation, route }) {
           <DetailRow
             label="Reason"
             value={
-              isAttCorrection
+              isPayslipDownloadRequest
+                ? approval?.payslip_download?.reason
+                : isAttCorrection
                 ? approval?.correction_reason
                 : isAdvance
                 ? approval?.salary_advance_reason
@@ -223,23 +238,31 @@ export default function ApprovalDetail({ navigation, route }) {
         />
       </ScrollView>
       <HMADivider />
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <HMAButton
-          title="Reject"
-          color="error"
-          variant="outline"
-          isLoading={mutation.isPending}
-          onPress={() => confirmAction('reject')}
-          style={{ flex: 1 }}
-        />
-        <HMAButton
-          title="Approve"
-          color="success"
-          isLoading={mutation.isPending}
-          onPress={() => confirmAction('approve')}
-          style={{ flex: 1 }}
-        />
-      </View>
+      {mutation.isPending ? (
+        <View>
+          <HMADivider />
+          <HMALoader />
+          <HMADivider />
+        </View>
+      ) : (
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <HMAButton
+            title="Reject"
+            color="error"
+            variant="outline"
+            isLoading={mutation.isPending}
+            onPress={() => confirmAction('reject')}
+            style={{ flex: 1 }}
+          />
+          <HMAButton
+            title="Approve"
+            color="success"
+            isLoading={mutation.isPending}
+            onPress={() => confirmAction('approve')}
+            style={{ flex: 1 }}
+          />
+        </View>
+      )}
     </Container>
   );
 }

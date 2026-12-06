@@ -57,6 +57,7 @@ export default function PendingApprovals({
 
       {approvals.slice(0, 2).map(approval => {
         const isAdvanceSalary = approval?.salary_advance_id;
+        const isPayslipDownloadRequest = approval?.payslip_download?.payslip_id;
         return (
           <TouchableOpacity
             key={approval.id}
@@ -89,7 +90,9 @@ export default function PendingApprovals({
                     style={{ marginTop: 2 }}
                   >
                     {approval.employee} ·{' '}
-                    {isAdvanceSalary
+                    {isPayslipDownloadRequest
+                      ? approval?.payslip_download?.payslip_reference
+                      : isAdvanceSalary
                       ? `Advance Salary Amount: ${approval?.salary_advance_amount}`
                       : approval?.correction_date ??
                         `${approval?.leave_from_date} to ${approval?.leave_to_date}`}
