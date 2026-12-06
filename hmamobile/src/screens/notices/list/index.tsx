@@ -13,6 +13,7 @@ import HMAText from 'src/components/styled/atoms/text';
 import { useTheme } from 'src/hooks/useTheme';
 import { fetchEmployeeNotices, getNoticeErrorMessage } from '../api';
 import type { EmployeeNotice } from '../types';
+import { blendWithWhite } from 'src/function/colorCorrection';
 
 type NoticeFilter = 'all' | 'pending';
 
@@ -33,13 +34,13 @@ export default function NoticesListScreen({ navigation }) {
 
   console.log('notices: ', notices);
 
-  const pendingCount = notices.filter(
+  const pendingCount = notices?.filter?.(
     notice => notice.is_pending_action,
   ).length;
   const visibleNotices = useMemo(
     () =>
       filter === 'pending'
-        ? notices.filter(notice => notice.is_pending_action)
+        ? notices?.filter?.(notice => notice.is_pending_action)
         : notices,
     [filter, notices],
   );
@@ -62,7 +63,7 @@ export default function NoticesListScreen({ navigation }) {
           <View>
             <View
               style={{
-                backgroundColor: '#EAF1F7',
+                backgroundColor: colors.background,
                 borderRadius: metrics.radius.lg,
                 padding: spacing.md,
                 marginBottom: spacing.lg,
@@ -74,7 +75,7 @@ export default function NoticesListScreen({ navigation }) {
                     width: 48,
                     height: 48,
                     borderRadius: metrics.radius.md,
-                    backgroundColor: '#FFFFFF',
+                    backgroundColor: blendWithWhite(colors.primary, 0.9),
                     alignItems: 'center',
                     justifyContent: 'center',
                     marginRight: spacing.md,
@@ -98,7 +99,7 @@ export default function NoticesListScreen({ navigation }) {
                   marginTop: spacing.md,
                   paddingTop: spacing.md,
                   borderTopWidth: 1,
-                  borderTopColor: '#D5E0EA',
+                  borderTopColor: blendWithWhite(colors.border, 0.5),
                 }}
               >
                 <View
@@ -106,7 +107,9 @@ export default function NoticesListScreen({ navigation }) {
                     width: 8,
                     height: 8,
                     borderRadius: 4,
-                    backgroundColor: pendingCount ? '#C78300' : colors.success,
+                    backgroundColor: pendingCount
+                      ? colors.warning
+                      : colors.success,
                     marginRight: spacing.sm,
                   }}
                 />
@@ -214,7 +217,7 @@ function FilterChip({
     >
       <HMAText
         size="small"
-        style={{ color: selected ? '#FFFFFF' : colors.textSecondary }}
+        style={{ color: selected ? colors.background : colors.textSecondary }}
       >
         {label}
       </HMAText>
@@ -230,8 +233,12 @@ function NoticeCard({
   onPress: () => void;
 }) {
   const { colors, spacing, metrics } = useTheme();
-  const statusColor = notice.is_pending_action ? '#9A6500' : colors.success;
-  const statusBackground = notice.is_pending_action ? '#FFF4D6' : '#EAF4E7';
+  const statusColor = notice.is_pending_action
+    ? colors.warning
+    : colors.success;
+  const statusBackground = notice.is_pending_action
+    ? blendWithWhite(colors.warning, 0.9)
+    : blendWithWhite(colors.success, 0.9);
 
   return (
     <TouchableOpacity
@@ -306,7 +313,11 @@ function NoticeCard({
           padding: spacing.sm,
         }}
       >
-        <HMAText variant="title" size="small" style={{ color: '#FFFFFF' }}>
+        <HMAText
+          variant="title"
+          size="small"
+          style={{ color: colors.background }}
+        >
           Review notice
         </HMAText>
       </View>
@@ -326,7 +337,7 @@ function NoticeDetail({ label, value }: { label: string; value: string }) {
       >
         {label}
       </HMAText>
-      <HMAText variant="title" style={{ marginTop: spacing.xs }}>
+      <HMAText variant="regular" style={{ marginTop: spacing.xs }}>
         {value}
       </HMAText>
     </View>

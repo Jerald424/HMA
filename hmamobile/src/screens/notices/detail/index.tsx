@@ -19,6 +19,8 @@ import {
   rejectEmployeeNotice,
 } from '../api';
 import type { EmployeeNoticeDetail } from '../types';
+import { blendWithWhite } from 'src/function/colorCorrection';
+import HMATextInput from 'src/components/styled/atoms/input';
 
 const noticeListQueryKey = ['employee/notices/list'];
 const noticeDetailQueryKey = (noticeId: number) => [
@@ -27,14 +29,13 @@ const noticeDetailQueryKey = (noticeId: number) => [
 ];
 
 export default function NoticeDetailScreen({ route, navigation }) {
-  const noticeId: number | undefined = route?.params?.noticeId;
+  const noticeId: number | undefined = Number(route?.params?.noticeId);
+  console.log('noticeId: ', noticeId);
   const { colors, spacing, metrics } = useTheme();
   const queryClient = useQueryClient();
   const [rejectReason, setRejectReason] = useState('');
   const detailQuery = useQuery({
-    queryKey: noticeDetailQueryKey(
-      typeof noticeId === 'number' ? noticeId : 0,
-    ),
+    queryKey: noticeDetailQueryKey(typeof noticeId === 'number' ? noticeId : 0),
     enabled: typeof noticeId === 'number' && Number.isInteger(noticeId),
     queryFn: () => {
       if (typeof noticeId !== 'number' || !Number.isInteger(noticeId)) {
@@ -43,6 +44,7 @@ export default function NoticeDetailScreen({ route, navigation }) {
       return fetchEmployeeNoticeDetail(noticeId);
     },
   });
+
   const hasValidNoticeId =
     typeof noticeId === 'number' && Number.isInteger(noticeId);
 
@@ -155,8 +157,7 @@ export default function NoticeDetailScreen({ route, navigation }) {
   const canAcknowledge =
     notice.is_pending_action && notice.actions.can_acknowledge;
   const canReject = notice.is_pending_action && notice.actions.can_reject;
-  const needsRejectReason =
-    canReject && notice.actions.reject_reason_required;
+  const needsRejectReason = canReject && notice.actions.reject_reason_required;
   const hasRejectReason = rejectReason.trim().length > 0;
 
   const confirmAcknowledge = () => {
@@ -203,7 +204,7 @@ export default function NoticeDetailScreen({ route, navigation }) {
       >
         <View
           style={{
-            backgroundColor: '#EAF1F7',
+            backgroundColor: colors.background,
             borderRadius: metrics.radius.lg,
             marginBottom: spacing.md,
             padding: spacing.md,
@@ -212,7 +213,10 @@ export default function NoticeDetailScreen({ route, navigation }) {
           <View
             style={{
               alignSelf: 'flex-start',
-              backgroundColor: canAcknowledge || canReject ? '#FFF4D6' : '#EAF4E7',
+              backgroundColor:
+                canAcknowledge || canReject
+                  ? blendWithWhite(colors.warning, 0.8)
+                  : blendWithWhite(colors.success, 0.8),
               borderRadius: metrics.radius.lg,
               marginBottom: spacing.sm,
               paddingHorizontal: spacing.sm,
@@ -223,7 +227,7 @@ export default function NoticeDetailScreen({ route, navigation }) {
               size="small"
               style={{
                 color:
-                  canAcknowledge || canReject ? '#9A6500' : colors.success,
+                  canAcknowledge || canReject ? colors.warning : colors.success,
               }}
             >
               {canAcknowledge || canReject
@@ -256,7 +260,10 @@ export default function NoticeDetailScreen({ route, navigation }) {
             label="Department"
             value={notice.basic_information.department}
           />
-          <InfoRow label="Job title" value={notice.basic_information.job_title} />
+          <InfoRow
+            label="Job title"
+            value={notice.basic_information.job_title}
+          />
           <InfoRow label="Manager" value={notice.basic_information.manager} />
           <InfoRow label="Coach" value={notice.basic_information.coach} />
         </DetailSection>
@@ -319,7 +326,7 @@ export default function NoticeDetailScreen({ route, navigation }) {
                 ? 'Please explain why you disagree. This is required.'
                 : 'Add a reason to help explain your response.'}
             </HMAText>
-            <TextInput
+            <HMATextInput
               accessibilityLabel="Reason for rejecting the notice"
               editable={!isActionPending}
               multiline
@@ -351,7 +358,9 @@ export default function NoticeDetailScreen({ route, navigation }) {
               title={notice.actions.reject_label}
               color="error"
               variant="outline"
-              disabled={isActionPending || (needsRejectReason && !hasRejectReason)}
+              disabled={
+                isActionPending || (needsRejectReason && !hasRejectReason)
+              }
               isLoading={rejectMutation.isPending}
               onPress={confirmReject}
               style={{ marginTop: spacing.md }}

@@ -10,7 +10,11 @@ const isNullableString = (value: unknown): value is string | null =>
   value === null || typeof value === 'string';
 
 function isEmployeeNotice(value: unknown): value is EmployeeNotice {
-  if (!isRecord(value) || !isRecord(value.employee) || !isRecord(value.department)) {
+  if (
+    !isRecord(value) ||
+    !isRecord(value.employee) ||
+    !isRecord(value.department)
+  ) {
     return false;
   }
   if (!isRecord(value.state) || !isRecord(value.actions)) {
@@ -39,9 +43,7 @@ function isEmployeeNotice(value: unknown): value is EmployeeNotice {
   );
 }
 
-function isEmployeeNoticeDetail(
-  value: unknown,
-): value is EmployeeNoticeDetail {
+function isEmployeeNoticeDetail(value: unknown): value is EmployeeNoticeDetail {
   if (
     !isEmployeeNotice(value) ||
     !isRecord(value.basic_information) ||
@@ -105,11 +107,15 @@ export async function fetchEmployeeNoticeDetail(
 ): Promise<EmployeeNoticeDetail> {
   const response: unknown = await axiosInstance.post(
     '/api/employee/notices/detail',
-    { Params: { Notice_id: noticeId } },
+    { params: { notice_id: noticeId } },
   );
+  console.log('response: ', response);
   const result = getSuccessfulResult(response, 'load notice details');
+
   if (!isEmployeeNoticeDetail(result.record)) {
-    throw new Error('The notice details response was not in the expected format.');
+    throw new Error(
+      'The notice details response was not in the expected format.',
+    );
   }
   return result.record;
 }
@@ -119,7 +125,7 @@ export async function acknowledgeEmployeeNotice(
 ): Promise<void> {
   const response: unknown = await axiosInstance.post(
     '/api/employee/notices/acknowledge',
-    { Params: { Notice_id: noticeId } },
+    { params: { notice_id: noticeId } },
   );
   getSuccessfulResult(response, 'acknowledge notice');
 }
@@ -133,7 +139,7 @@ export async function rejectEmployeeNotice({
 }): Promise<void> {
   const response: unknown = await axiosInstance.post(
     '/api/employee/notices/reject',
-    { Params: { Notice_id: noticeId, Reason: reason } },
+    { params: { notice_id: noticeId, reason: reason } },
   );
   getSuccessfulResult(response, 'reject notice');
 }
