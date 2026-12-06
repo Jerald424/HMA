@@ -10,7 +10,7 @@ import HMAModalOrganism from 'src/components/styled/organism/modal';
 import { formatAttendanceDate } from 'src/function/dateConversion';
 import { useTheme } from 'src/hooks/useTheme';
 import axiosInstance from 'src/services/axiosInstance';
-import { IS_ANDROID, SCREEN_HEIGHT } from 'src/utils/variables';
+import { SCREEN_HEIGHT } from 'src/utils/variables';
 import {
   ensureBackgroundLocationPermission,
   ensureCheckoutNotificationPermission,
@@ -94,7 +94,7 @@ export default function ProjectSelection({
       officeRadius > 0;
     let hasBackgroundPermission = false;
     let hasNotificationPermission = false;
-    if (state === 'in' && canTrackOffice && IS_ANDROID) {
+    if (state === 'in' && canTrackOffice) {
       try {
         hasBackgroundPermission = await ensureBackgroundLocationPermission();
         if (hasBackgroundPermission) {
@@ -135,20 +135,12 @@ export default function ProjectSelection({
             stopOfficeTracking().catch(error => {
               console.error('Unable to stop office background tracking:', error);
             });
-          } else if (
-            canTrackOffice &&
-            IS_ANDROID &&
-            !hasBackgroundPermission
-          ) {
+          } else if (canTrackOffice && !hasBackgroundPermission) {
             Alert.alert(
               'Background tracking unavailable',
-              'Check-in succeeded, but background location permission is required for automatic checkout.',
+              'Check-in succeeded, but Always/background location access is required for automatic checkout.',
             );
-          } else if (
-            canTrackOffice &&
-            IS_ANDROID &&
-            !hasNotificationPermission
-          ) {
+          } else if (canTrackOffice && !hasNotificationPermission) {
             Alert.alert(
               'Checkout notifications disabled',
               'Automatic checkout will work, but notifications are disabled. Allow notifications to be alerted when checked out.',

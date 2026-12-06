@@ -42,6 +42,20 @@ export async function ensureLocationPermission(): Promise<boolean> {
 }
 
 export async function ensureBackgroundLocationPermission(): Promise<boolean> {
+  if (Platform.OS === 'ios') {
+    let whenInUseStatus = await check(PERMISSIONS.IOS.LOCATION_WHEN_IN_USE);
+    if (whenInUseStatus !== RESULTS.GRANTED) {
+      whenInUseStatus = await request(PERMISSIONS.IOS.LOCATION_WHEN_IN_USE);
+    }
+    if (whenInUseStatus !== RESULTS.GRANTED) return false;
+
+    let alwaysStatus = await check(PERMISSIONS.IOS.LOCATION_ALWAYS);
+    if (alwaysStatus === RESULTS.GRANTED) return true;
+    if (alwaysStatus === RESULTS.BLOCKED) return false;
+
+    alwaysStatus = await request(PERMISSIONS.IOS.LOCATION_ALWAYS);
+    return alwaysStatus === RESULTS.GRANTED;
+  }
   if (!IS_ANDROID) return false;
   if (Number(Platform.Version) < 29) return ensureLocationPermission();
 
@@ -54,6 +68,14 @@ export async function ensureBackgroundLocationPermission(): Promise<boolean> {
 }
 
 export async function ensureCheckoutNotificationPermission(): Promise<boolean> {
+  if (Platform.OS === 'ios') {
+    const { status } = await checkNotifications();
+    if (status === RESULTS.GRANTED) return true;
+    if (status === RESULTS.BLOCKED) return false;
+
+    const result = await requestNotifications(['alert', 'badge', 'sound']);
+    return result.status === RESULTS.GRANTED;
+  }
   if (!IS_ANDROID) return false;
   if (Number(Platform.Version) < 33) return true;
 

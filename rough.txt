@@ -201,7 +201,7 @@ ChatGPT can make mistakes. Check important info. See Cookie Preferences.
 6- In Odoo for the annual leave we have option like when select annual leave it’s show 68 remaing out of 77 Days) Pls show same description in the app screen as well: NEED DISCUSSION
 7. Payslip in the list view showing amount with USD but when open the payslip then showing Riyal currency: SHOULD REMOVE THE DOLLAR SIGN?
 
-
+=====IOS-AUTO-CHECKOUT=======
 
 1. api/employee/verify-token api was failing
 2. Done
@@ -211,3 +211,9 @@ ChatGPT can make mistakes. Check important info. See Cookie Preferences.
 8. Done
 9. Done
 10. Done
+
+When you have a Mac
+From hmamobile/ios, run pod install (the permission-handler Pod setup changed).
+Open hmamobile.xcworkspace in Xcode, select your signing team, then build/run on a real iPhone.
+Check in and grant Always location access and notifications. Background-test by locking the phone and leaving the office area; verify the server checkout, app attendance refresh, and notification.
+For production, archive and test through TestFlight first. App Review may ask why background location is needed; the usage description and location background mode are configured.

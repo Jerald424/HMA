@@ -34,9 +34,9 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Attendo uses your Face ID is used to securely verify user identity during attendance.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Attendo uses your location to detect entry and exit from geofenced zones, even when the app is not actively open, to provide seamless location-based services. Continued use of GPS in the background may reduce battery life.</string>
+	<string>HMA Orbit uses your location in the background to automatically check you out when you leave your office area.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>Attendo uses your location to monitor geofenced areas even when the app is in the background, ensuring timely alerts and automation based on your location.</string>
+	<string>HMA Orbit uses your location in the background to automatically check you out when you leave your office area.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Attendo uses your location to detect when you enter or exit specific areas, helping trigger location-based actions while the app is in use.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -51,6 +51,10 @@
 		<string>SpotifyMix-Regular.ttf</string>
 		<string>SpotifyMix-Thin.ttf</string>
 		<string>SpotifyMix-Ultra.ttf</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
 	</array>
 	
 	<key>UILaunchStoryboardName</key>
