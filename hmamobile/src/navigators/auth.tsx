@@ -30,6 +30,8 @@ import AttendanceCorrectionDetail from 'src/screens/attendanceCorrection/detail'
 import EquipmentListScreen from 'src/screens/equipments/list';
 import EquipmentDetailScreen from 'src/screens/equipments/detail';
 import LeaveDisplayScreen from 'src/screens/leave/display';
+import NoticesListScreen from 'src/screens/notices/list';
+import NoticeDetailScreen from 'src/screens/notices/detail';
 
 const Stack = createStackNavigator();
 
@@ -198,6 +200,16 @@ export default function AuthNavigator() {
         name="LeaveDisplayScreen"
         component={LeaveDisplayScreen}
         options={{ title: 'Leave Display' }}
+      />
+      <Stack.Screen
+        name="Notices"
+        component={NoticesListScreen}
+        options={{ title: 'Notices' }}
+      />
+      <Stack.Screen
+        name="Notice Detail"
+        component={NoticeDetailScreen}
+        options={{ title: 'Notice details' }}
       />
     </Stack.Navigator>
   );

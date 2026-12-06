@@ -128,6 +128,7 @@ class OfficeGeofenceModule(
                 ExistingPeriodicWorkPolicy.REPLACE,
                 request,
             )
+            Log.i(TAG, "TRACKING_SCHEDULED interval=${CHECK_INTERVAL_MINUTES}m")
             promise.resolve(true)
         } catch (error: Exception) {
             OfficeTrackingStorage.clearOffice(reactContext)
@@ -139,7 +140,10 @@ class OfficeGeofenceModule(
     fun stopOfficeTracking(promise: Promise) {
         WorkManager.getInstance(reactContext).cancelUniqueWork(WORK_NAME)
         val cleared = OfficeTrackingStorage.clearOffice(reactContext)
-        if (cleared) promise.resolve(true)
+        if (cleared) {
+            Log.i(TAG, "TRACKING_STOPPED")
+            promise.resolve(true)
+        }
         else promise.reject("OFFICE_CLEAR_FAILED", "Unable to clear the checked-in office.")
     }
 
@@ -203,7 +207,7 @@ class OfficeGeofenceModule(
         const val EVENT_NAME = "OfficeAutoCheckout"
         const val ATTENDANCE_API_DIRECT = "direct"
         const val ATTENDANCE_API_EMPLOYEE = "employee"
-        private const val TAG = "OfficeGeofenceModule"
+        private const val TAG = "OfficeGeoModule"
         private const val CHECK_INTERVAL_MINUTES = 15L
     }
 }

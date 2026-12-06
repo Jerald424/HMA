@@ -78,10 +78,10 @@ export default function ServicesScreen() {
       link: 'EquipmentListScreen',
     },
     {
-      title: '',
-      description: 'Log & claim expenses',
-      icon: 'expense-bill',
-      link: 'Expenses',
+      title: 'Notices',
+      description: 'View organization notices',
+      icon: 'notices',
+      link: 'Notices',
     },
   ];
 

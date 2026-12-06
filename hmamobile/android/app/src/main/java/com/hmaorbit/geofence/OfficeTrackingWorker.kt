@@ -33,8 +33,10 @@ class OfficeTrackingWorker(context: Context, params: WorkerParameters) :
     Worker(context, params) {
 
     override fun doWork(): Result {
+        Log.i(TAG, "CHECK_START attempt=$runAttemptCount")
         val office = OfficeTrackingStorage.office(applicationContext)
         if (office == null) {
+            Log.i(TAG, "CHECK_SKIPPED reason=no_active_office")
             WorkManager.getInstance(applicationContext)
                 .cancelUniqueWork(OfficeGeofenceModule.WORK_NAME)
             return Result.success()
@@ -43,12 +45,12 @@ class OfficeTrackingWorker(context: Context, params: WorkerParameters) :
         val token = OfficeTrackingStorage.token(applicationContext)
         val baseUrl = OfficeTrackingStorage.baseUrl(applicationContext)
         if (token.isNullOrBlank() || baseUrl.isNullOrBlank()) {
-            Log.w(TAG, "Geofence tracking is waiting for saved authentication.")
+            Log.w(TAG, "CHECK_RETRY reason=missing_auth")
             return Result.retry()
         }
 
         if (!hasLocationPermission()) {
-            Log.w(TAG, "Geofence tracking is waiting for location permission.")
+            Log.w(TAG, "CHECK_RETRY reason=location_permission")
             return Result.retry()
         }
 
@@ -63,9 +65,12 @@ class OfficeTrackingWorker(context: Context, params: WorkerParameters) :
                 TimeUnit.SECONDS,
             )
         } catch (error: Exception) {
-            Log.w(TAG, "Unable to get the current location for geofence tracking.", error)
+            Log.w(TAG, "CHECK_RETRY reason=location_error", error)
             return Result.retry()
-        } ?: return Result.retry()
+        } ?: run {
+            Log.w(TAG, "CHECK_RETRY reason=location_unavailable")
+            return Result.retry()
+        }
 
         val distance = FloatArray(1)
         Location.distanceBetween(
@@ -75,16 +80,25 @@ class OfficeTrackingWorker(context: Context, params: WorkerParameters) :
             location.longitude,
             distance,
         )
-        if (distance[0] <= office.radiusMeters) return Result.success()
+        Log.i(
+            TAG,
+            "LOCATION_CHECK distanceMeters=${distance[0]} radiusMeters=${office.radiusMeters}",
+        )
+        if (distance[0] <= office.radiusMeters) {
+            Log.i(TAG, "CHECK_RESULT inside_radius=true")
+            return Result.success()
+        }
+        Log.i(TAG, "CHECK_RESULT inside_radius=false; submitting_checkout")
 
         val checkoutAccepted = try {
+            Log.i(TAG, "CHECKOUT_REQUEST api=${office.attendanceApi}")
             submitCheckout(baseUrl, token, office, location)
         } catch (error: Exception) {
-            Log.w(TAG, "Automatic attendance checkout request failed.", error)
+            Log.w(TAG, "CHECKOUT_RETRY reason=request_error", error)
             return Result.retry()
         }
         if (!checkoutAccepted) {
-            Log.w(TAG, "Automatic attendance checkout was rejected by the server.")
+            Log.w(TAG, "CHECKOUT_RETRY reason=server_rejected")
             return Result.retry()
         }
 
@@ -96,13 +110,14 @@ class OfficeTrackingWorker(context: Context, params: WorkerParameters) :
             .put("checkedOutAt", System.currentTimeMillis())
         if (!OfficeTrackingStorage.finishCheckout(applicationContext, office.officeId, event)) {
             if (OfficeTrackingStorage.office(applicationContext)?.officeId == office.officeId) {
-                Log.e(TAG, "Attendance was checked out but office state could not be cleared.")
+                Log.e(TAG, "CHECKOUT_RETRY reason=office_state_clear_failed")
                 return Result.retry()
             }
             return Result.success()
         }
         WorkManager.getInstance(applicationContext)
             .cancelUniqueWork(OfficeGeofenceModule.WORK_NAME)
+        Log.i(TAG, "CHECKOUT_SUCCESS tracking_stopped=true")
         showCheckoutNotification(event)
         applicationContext.sendBroadcast(
             Intent(OfficeGeofenceModule.ACTION_CHECKOUT)
@@ -168,11 +183,20 @@ class OfficeTrackingWorker(context: Context, params: WorkerParameters) :
                 output.write(payload.toString().toByteArray(Charsets.UTF_8))
             }
             val responseCode = connection.responseCode
-            if (responseCode !in 200..299) return false
+            if (responseCode !in 200..299) {
+                Log.w(TAG, "CHECKOUT_HTTP_REJECTED status=$responseCode")
+                return false
+            }
             val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
-            if (responseBody.isBlank()) return true
+            if (responseBody.isBlank()) {
+                Log.i(TAG, "CHECKOUT_HTTP_ACCEPTED status=$responseCode empty_body=true")
+                return true
+            }
             val response = JSONObject(responseBody)
-            return response.optJSONObject("result")?.optString("status") != "error"
+            val accepted = response.optJSONObject("result")?.optString("status") != "error"
+            if (accepted) Log.i(TAG, "CHECKOUT_HTTP_ACCEPTED status=$responseCode")
+            else Log.w(TAG, "CHECKOUT_API_REJECTED status=$responseCode")
+            return accepted
         } finally {
             connection.disconnect()
         }
@@ -232,13 +256,14 @@ class OfficeTrackingWorker(context: Context, params: WorkerParameters) :
 
         try {
             notificationManager.notify(event.optString("eventId").hashCode(), notification)
+            Log.i(TAG, "CHECKOUT_NOTIFICATION_POSTED")
         } catch (error: SecurityException) {
             Log.w(TAG, "Unable to display the automatic checkout notification.", error)
         }
     }
 
     companion object {
-        private const val TAG = "OfficeTrackingWorker"
+        private const val TAG = "OfficeGeoWorker"
         private const val LOCATION_TIMEOUT_SECONDS = 30L
         private const val NETWORK_TIMEOUT_MILLIS = 20_000
         private const val NOTIFICATION_CHANNEL_ID = "office_auto_checkout"
