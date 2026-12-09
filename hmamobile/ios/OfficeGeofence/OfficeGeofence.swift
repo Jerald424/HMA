@@ -39,6 +39,10 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
   private var checkoutInFlight = false
   private var checkoutRequestId: UUID?
   private var checkoutTask: URLSessionDataTask?
+  private var locationRequestInFlight = false
+  private var locationRequestTimeout: DispatchWorkItem?
+  private var regionStateRequestInFlight = false
+  private var regionStateRequestTimeout: DispatchWorkItem?
   private var retryAttempt = 0
   private var retryWorkItem: DispatchWorkItem?
   private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
@@ -145,6 +149,7 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
   func stopTracking(completion: @escaping (Error?) -> Void) {
     runOnMain {
       self.cancelCheckoutRequest()
+      self.cancelLocationRequests()
       self.retryWorkItem?.cancel()
       self.retryWorkItem = nil
       self.stopOfficeRegions()
@@ -172,7 +177,7 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
       if configuration.checkoutPending {
         self.beginMonitoring(configuration)
         self.locationManager.startMonitoringSignificantLocationChanges()
-        self.locationManager.requestLocation()
+        self.requestCurrentLocation()
         return
       }
 
@@ -189,11 +194,12 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
     guard region.identifier == currentRegionIdentifier, let circle = region as? CLCircularRegion else {
       return
     }
-    manager.requestState(for: circle)
+    requestRegionState(for: circle)
   }
 
   func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
     guard region.identifier == currentRegionIdentifier else { return }
+    finishLocationRequest()
     guard var current = configuration else { return }
     current.checkoutPending = false
     configuration = current
@@ -211,6 +217,7 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
 
   func locationManager(_ manager: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion) {
     guard region.identifier == currentRegionIdentifier else { return }
+    finishRegionStateRequest()
     if state == .outside {
       markCheckoutPendingAndCheckLocation()
     } else if state == .inside {
@@ -219,11 +226,13 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
   }
 
   func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    finishLocationRequest()
     guard let location = locations.last, configuration?.checkoutPending == true else { return }
     processCheckoutLocation(location)
   }
 
   func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+    finishLocationRequest()
     NSLog("OfficeGeofence location request failed: %@", error.localizedDescription)
     if configuration?.checkoutPending == true {
       manager.startMonitoringSignificantLocationChanges()
@@ -259,7 +268,7 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
       if existing.center.latitude == configuration.latitude,
         existing.center.longitude == configuration.longitude,
         existing.radius == monitoredRadius(for: configuration.radiusMeters) {
-        locationManager.requestState(for: existing)
+        requestRegionState(for: existing)
         return
       }
       locationManager.stopMonitoring(for: existing)
@@ -284,10 +293,12 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
 
   private func markCheckoutPendingAndCheckLocation() {
     guard var current = configuration else { return }
-    current.checkoutPending = true
-    configuration = current
-    saveConfiguration(current)
-    locationManager.requestLocation()
+    if !current.checkoutPending {
+      current.checkoutPending = true
+      configuration = current
+      saveConfiguration(current)
+    }
+    requestCurrentLocation()
   }
 
   private func processCheckoutLocation(_ location: CLLocation) {
@@ -460,7 +471,7 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
 
   private func retryCheckoutNow() {
     guard configuration?.checkoutPending == true, !checkoutInFlight else { return }
-    locationManager.requestLocation()
+    requestCurrentLocation()
   }
 
   private func attendanceDate() -> String {
@@ -472,6 +483,7 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
 
   private func replaceConfiguration(with next: OfficeTrackingConfiguration) {
     cancelCheckoutRequest()
+    cancelLocationRequests()
     stopOfficeRegions()
     locationManager.stopMonitoringSignificantLocationChanges()
     retryWorkItem?.cancel()
@@ -498,6 +510,47 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
     for region in regions {
       locationManager.stopMonitoring(for: region)
     }
+  }
+
+  private func requestCurrentLocation() {
+    guard !locationRequestInFlight else { return }
+    locationRequestInFlight = true
+    let timeout = DispatchWorkItem { [weak self] in
+      self?.finishLocationRequest()
+    }
+    locationRequestTimeout?.cancel()
+    locationRequestTimeout = timeout
+    DispatchQueue.main.asyncAfter(deadline: .now() + 30, execute: timeout)
+    locationManager.requestLocation()
+  }
+
+  private func finishLocationRequest() {
+    locationRequestInFlight = false
+    locationRequestTimeout?.cancel()
+    locationRequestTimeout = nil
+  }
+
+  private func requestRegionState(for region: CLCircularRegion) {
+    guard !regionStateRequestInFlight else { return }
+    regionStateRequestInFlight = true
+    let timeout = DispatchWorkItem { [weak self] in
+      self?.finishRegionStateRequest()
+    }
+    regionStateRequestTimeout?.cancel()
+    regionStateRequestTimeout = timeout
+    DispatchQueue.main.asyncAfter(deadline: .now() + 15, execute: timeout)
+    locationManager.requestState(for: region)
+  }
+
+  private func finishRegionStateRequest() {
+    regionStateRequestInFlight = false
+    regionStateRequestTimeout?.cancel()
+    regionStateRequestTimeout = nil
+  }
+
+  private func cancelLocationRequests() {
+    finishLocationRequest()
+    finishRegionStateRequest()
   }
 
   private func saveKeychainValue(_ value: String, account: String) -> Bool {
