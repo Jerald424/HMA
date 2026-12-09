@@ -41,6 +41,8 @@
 	<string>Attendo uses your location to detect when you enter or exit specific areas, helping trigger location-based actions while the app is in use.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app needs access to photos to upload images for attendance records.</string>
+	<key>NSUserNotificationsUsageDescription</key>
+	<string>HMA Orbit sends a notification when you are automatically checked out after leaving the office area.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIAppFonts</key>
