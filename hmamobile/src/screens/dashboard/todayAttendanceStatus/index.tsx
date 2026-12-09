@@ -48,7 +48,7 @@ function TodayAttendanceStatus() {
       checkLocationEnabled().then(location => {
         setUserLocation(location?.coords);
       });
-    }, 3000);
+    }, 60000);
     return () => clearInterval(timer);
   }, []);
 

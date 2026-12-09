@@ -6,7 +6,8 @@ import {
   RESULTS,
   request,
   check,
-  openSettings,
+  checkNotifications,
+  requestNotifications,
 } from 'react-native-permissions';
 import { IS_ANDROID } from 'src/utils/variables';
 
@@ -38,6 +39,30 @@ export async function ensureLocationPermission(): Promise<boolean> {
 
   const req = await request(permission);
   return req === RESULTS.GRANTED;
+}
+
+export async function ensureBackgroundLocationPermission(): Promise<boolean> {
+  if (!IS_ANDROID) return false;
+  if (Number(Platform.Version) < 29) return ensureLocationPermission();
+
+  const permission = PERMISSIONS.ANDROID.ACCESS_BACKGROUND_LOCATION;
+  const status = await check(permission);
+  if (status === RESULTS.GRANTED) return true;
+  if (status === RESULTS.BLOCKED) return false;
+
+  return (await request(permission)) === RESULTS.GRANTED;
+}
+
+export async function ensureCheckoutNotificationPermission(): Promise<boolean> {
+  if (!IS_ANDROID) return false;
+  if (Number(Platform.Version) < 33) return true;
+
+  const { status } = await checkNotifications();
+  if (status === RESULTS.GRANTED) return true;
+  if (status === RESULTS.BLOCKED) return false;
+
+  const result = await requestNotifications(['alert', 'badge', 'sound']);
+  return result.status === RESULTS.GRANTED;
 }
 
 export const checkLocationEnabled = async () => {

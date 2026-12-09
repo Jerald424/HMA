@@ -13,6 +13,7 @@ import verifyApi from './verifyApi';
 import { useAppDispatch } from 'src/redux/hooks';
 import { updateAuthSlice } from 'src/redux/slices/auth/slice';
 import { userLogin } from 'src/screens/loginOtp/useOtp';
+import { persistOfficeTrackingAuth } from 'src/native/OfficeGeofence';
 
 export default function useInitial() {
   const [isReady, setIsReady] = useState(false);
@@ -52,6 +53,12 @@ export default function useInitial() {
                   assignSessionToAsyncStorage(loginData?.result?.session);
                   assignSessionToAxios(loginData?.result?.session);
                   dispatch(updateAuthSlice({ key: 'isLogin', value: true }));
+                  persistOfficeTrackingAuth(token, url).catch(error => {
+                    console.error(
+                      'Unable to persist native office-tracking credentials:',
+                      error,
+                    );
+                  });
                 },
                 onError(error) {
                   console.log('LOGIN ERROR: ', error);

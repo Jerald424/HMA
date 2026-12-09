@@ -50,6 +50,7 @@ export const icons = {
   ['attendance-correction-color']: require('src/assets/color-icons/attendance-correction-color.png'),
   ['clock-three']: require('src/assets/icons/clock-three.png'),
   ['equipment']: require('src/assets/icons/equipments-bw.png'),
+  ['notices']: require('src/assets/icons/announcement.png'),
 };
 
 export type iconType = keyof typeof icons;

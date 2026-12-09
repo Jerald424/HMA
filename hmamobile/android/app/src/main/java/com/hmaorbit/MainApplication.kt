@@ -11,6 +11,7 @@ import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.facebook.react.defaults.DefaultReactNativeHost
 
 import com.hmaorbit.facerecognition.FaceNetPackage;
+import com.hmaorbit.geofence.OfficeGeofencePackage
 
 
 class MainApplication : Application(), ReactApplication {
@@ -22,6 +23,7 @@ class MainApplication : Application(), ReactApplication {
               // Packages that cannot be autolinked yet can be added manually here, for example:
               // add(MyReactNativePackage())
               add(FaceNetPackage())
+              add(OfficeGeofencePackage())
             }
 
         override fun getJSMainModuleName(): String = "index"

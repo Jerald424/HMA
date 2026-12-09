@@ -12,9 +12,16 @@ import {
   useCaptureProtection,
 } from 'react-native-capture-protection';
 import React, { useEffect } from 'react';
+import { AppState } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  getPendingOfficeCheckout,
+  subscribeToOfficeCheckout,
+} from './native/OfficeGeofence';
 
 const Stack = createStackNavigator();
 export default function App() {
+  const queryClient = useQueryClient();
   const { isLogin } = useAuth();
   const { protectionStatus, status } = useCaptureProtection();
 
@@ -30,6 +37,36 @@ export default function App() {
 
     enableProtection();
   }, []);
+
+  useEffect(() => {
+    const handledEventIds = new Set<string>();
+    const handleCheckout = (event: { eventId: string }) => {
+      if (!event?.eventId || handledEventIds.has(event.eventId)) return;
+      handledEventIds.add(event.eventId);
+      queryClient.invalidateQueries({
+        queryKey: ['get/last-attendance-record'],
+      });
+      queryClient.invalidateQueries({ queryKey: ['today/attendance'] });
+    };
+    const readPendingCheckout = () => {
+      getPendingOfficeCheckout()
+        .then(event => {
+          if (event) handleCheckout(event);
+        })
+        .catch(error => {
+          console.error('Unable to retrieve pending office checkout event:', error);
+        });
+    };
+    const subscription = subscribeToOfficeCheckout(handleCheckout);
+    const appStateSubscription = AppState.addEventListener('change', state => {
+      if (state === 'active') readPendingCheckout();
+    });
+    readPendingCheckout();
+    return () => {
+      subscription.remove();
+      appStateSubscription.remove();
+    };
+  }, [queryClient]);
 
   const { isLoadingInitial } = useInitial();
   if (isLoadingInitial) return <HMAModalLoader isVisible />;

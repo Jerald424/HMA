@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useImperativeHandle, useRef, useState } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import HMAButton from 'src/components/styled/atoms/button';
 import HMADivider from 'src/components/styled/atoms/divider';
 import HMAText from 'src/components/styled/atoms/text';
@@ -10,7 +10,15 @@ import HMAModalOrganism from 'src/components/styled/organism/modal';
 import { formatAttendanceDate } from 'src/function/dateConversion';
 import { useTheme } from 'src/hooks/useTheme';
 import axiosInstance from 'src/services/axiosInstance';
-import { SCREEN_HEIGHT } from 'src/utils/variables';
+import { IS_ANDROID, SCREEN_HEIGHT } from 'src/utils/variables';
+import {
+  ensureBackgroundLocationPermission,
+  ensureCheckoutNotificationPermission,
+} from 'src/function/locationPermission';
+import {
+  startOfficeTracking,
+  stopOfficeTracking,
+} from 'src/native/OfficeGeofence';
 
 export type ProjectSelectionRefProp = {
   onCheckInOut: (arg: 'in' | 'out') => void;
@@ -67,18 +75,85 @@ export default function ProjectSelection({
     if (!state || !selectedOffice) {
       return;
     }
+    const projectId = selectedOffice?.project?.id ?? selectedOffice?.id;
+    const hasOfficeCoordinates =
+      selectedOffice?.lat !== null &&
+      selectedOffice?.lat !== undefined &&
+      selectedOffice?.long !== null &&
+      selectedOffice?.long !== undefined;
+    const officeLatitude = Number(selectedOffice?.lat);
+    const officeLongitude = Number(selectedOffice?.long);
+    const officeRadius = Number(selectedOffice?.radius);
+    const canTrackOffice =
+      projectId !== undefined &&
+      projectId !== null &&
+      hasOfficeCoordinates &&
+      Number.isFinite(officeLatitude) &&
+      Number.isFinite(officeLongitude) &&
+      Number.isFinite(officeRadius) &&
+      officeRadius > 0;
+    let hasBackgroundPermission = false;
+    let hasNotificationPermission = false;
+    if (state === 'in' && canTrackOffice && IS_ANDROID) {
+      try {
+        hasBackgroundPermission = await ensureBackgroundLocationPermission();
+        if (hasBackgroundPermission) {
+          hasNotificationPermission =
+            await ensureCheckoutNotificationPermission();
+        }
+      } catch (error) {
+        console.error('Unable to request office tracking permissions:', error);
+      }
+    }
     handleCloseModal();
 
     markAttMutate(
       {
         type: state,
-        project_id: selectedOffice?.project?.id ?? selectedOffice?.id,
+        project_id: projectId,
         latitude: selectedOffice?.lat,
         longitude: selectedOffice?.long,
       },
       {
         onSuccess(data) {
           console.log('data: ', data);
+          if (state === 'in' && canTrackOffice && hasBackgroundPermission) {
+            startOfficeTracking(
+              projectId,
+              officeLatitude,
+              officeLongitude,
+              officeRadius,
+              'employee',
+            ).catch(error => {
+              console.error('Unable to start office background tracking:', error);
+              Alert.alert(
+                'Background tracking unavailable',
+                'Check-in succeeded, but automatic checkout could not be started.',
+              );
+            });
+          } else if (state === 'out') {
+            stopOfficeTracking().catch(error => {
+              console.error('Unable to stop office background tracking:', error);
+            });
+          } else if (
+            canTrackOffice &&
+            IS_ANDROID &&
+            !hasBackgroundPermission
+          ) {
+            Alert.alert(
+              'Background tracking unavailable',
+              'Check-in succeeded, but background location permission is required for automatic checkout.',
+            );
+          } else if (
+            canTrackOffice &&
+            IS_ANDROID &&
+            !hasNotificationPermission
+          ) {
+            Alert.alert(
+              'Checkout notifications disabled',
+              'Automatic checkout will work, but notifications are disabled. Allow notifications to be alerted when checked out.',
+            );
+          }
         },
         onError(error) {
           toastRef.current?.showToast?.(
