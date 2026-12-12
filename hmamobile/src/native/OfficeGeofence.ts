@@ -1,4 +1,9 @@
-import { DeviceEventEmitter, NativeModules, Platform } from 'react-native';
+import {
+  DeviceEventEmitter,
+  NativeEventEmitter,
+  NativeModules,
+  Platform,
+} from 'react-native';
 
 export type OfficeAutoCheckoutEvent = {
   eventId: string;
@@ -9,6 +14,8 @@ export type OfficeAutoCheckoutEvent = {
 };
 
 type OfficeGeofenceNativeModule = {
+  addListener(eventName: string): void;
+  removeListeners(count: number): void;
   setAuth(token: string, baseUrl: string): Promise<boolean>;
   startOfficeTracking(
     officeId: string,
@@ -25,8 +32,7 @@ const nativeModule = NativeModules.OfficeGeofence as
   | OfficeGeofenceNativeModule
   | undefined;
 
-const requireAndroidModule = () => {
-  if (Platform.OS !== 'android') return null;
+const requireNativeModule = () => {
   if (!nativeModule) throw new Error('OfficeGeofence native module is unavailable.');
   return nativeModule;
 };
@@ -35,8 +41,7 @@ export const persistOfficeTrackingAuth = (
   token: string,
   baseUrl: string,
 ): Promise<boolean> => {
-  const module = requireAndroidModule();
-  return module ? module.setAuth(token, baseUrl) : Promise.resolve(false);
+  return requireNativeModule().setAuth(token, baseUrl);
 };
 
 export const startOfficeTracking = (
@@ -46,32 +51,30 @@ export const startOfficeTracking = (
   radiusMeters: number,
   attendanceApi: 'direct' | 'employee' = 'direct',
 ): Promise<boolean> => {
-  const module = requireAndroidModule();
-  return module
-    ? module.startOfficeTracking(
-        String(officeId),
-        latitude,
-        longitude,
-        radiusMeters,
-        attendanceApi,
-      )
-    : Promise.resolve(false);
+  return requireNativeModule().startOfficeTracking(
+    String(officeId),
+    latitude,
+    longitude,
+    radiusMeters,
+    attendanceApi,
+  );
 };
 
 export const stopOfficeTracking = (): Promise<boolean> => {
-  const module = requireAndroidModule();
-  return module ? module.stopOfficeTracking() : Promise.resolve(false);
+  return requireNativeModule().stopOfficeTracking();
 };
 
 export const getPendingOfficeCheckout =
   (): Promise<OfficeAutoCheckoutEvent | null> => {
-    const module = requireAndroidModule();
-    return module ? module.getPendingCheckout() : Promise.resolve(null);
+    return requireNativeModule().getPendingCheckout();
   };
 
 export const subscribeToOfficeCheckout = (
   listener: (event: OfficeAutoCheckoutEvent) => void,
-) =>
-  Platform.OS === 'android'
-    ? DeviceEventEmitter.addListener('OfficeAutoCheckout', listener)
-    : { remove: () => undefined };
+) => {
+  const emitter =
+    Platform.OS === 'ios'
+      ? new NativeEventEmitter(requireNativeModule())
+      : DeviceEventEmitter;
+  return emitter.addListener('OfficeAutoCheckout', listener);
+};

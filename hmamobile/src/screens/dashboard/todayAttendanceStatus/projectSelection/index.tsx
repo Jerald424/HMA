@@ -10,9 +10,9 @@ import HMAModalOrganism from 'src/components/styled/organism/modal';
 import { formatAttendanceDate } from 'src/function/dateConversion';
 import { useTheme } from 'src/hooks/useTheme';
 import axiosInstance from 'src/services/axiosInstance';
-import { IS_ANDROID, SCREEN_HEIGHT } from 'src/utils/variables';
+import { SCREEN_HEIGHT } from 'src/utils/variables';
 import {
-  ensureBackgroundLocationPermission,
+  ensureOfficeTrackingLocationPermission,
   ensureCheckoutNotificationPermission,
 } from 'src/function/locationPermission';
 import {
@@ -92,20 +92,30 @@ export default function ProjectSelection({
       Number.isFinite(officeLongitude) &&
       Number.isFinite(officeRadius) &&
       officeRadius > 0;
-    let hasBackgroundPermission = false;
+    let hasTrackingPermission = false;
     let hasNotificationPermission = false;
-    if (state === 'in' && canTrackOffice && IS_ANDROID) {
+    if (state === 'in' && canTrackOffice) {
       try {
-        hasBackgroundPermission = await ensureBackgroundLocationPermission();
-        if (hasBackgroundPermission) {
-          hasNotificationPermission =
-            await ensureCheckoutNotificationPermission();
-        }
+        hasTrackingPermission = await ensureOfficeTrackingLocationPermission();
       } catch (error) {
-        console.error('Unable to request office tracking permissions:', error);
+        console.error('Unable to request office tracking permission:', error);
+      }
+      try {
+        hasNotificationPermission =
+          await ensureCheckoutNotificationPermission();
+      } catch (error) {
+        console.error('Unable to request checkout notification permission:', error);
       }
     }
     handleCloseModal();
+
+    if (state === 'out') {
+      try {
+        await stopOfficeTracking();
+      } catch (error) {
+        console.error('Unable to stop office tracking before manual checkout:', error);
+      }
+    }
 
     markAttMutate(
       {
@@ -117,7 +127,7 @@ export default function ProjectSelection({
       {
         onSuccess(data) {
           console.log('data: ', data);
-          if (state === 'in' && canTrackOffice && hasBackgroundPermission) {
+          if (state === 'in' && canTrackOffice && hasTrackingPermission) {
             startOfficeTracking(
               projectId,
               officeLatitude,
@@ -128,30 +138,38 @@ export default function ProjectSelection({
               console.error('Unable to start office background tracking:', error);
               Alert.alert(
                 'Background tracking unavailable',
-                'Check-in succeeded, but automatic checkout could not be started.',
+                `Check-in succeeded, but automatic checkout could not be started. ${
+                  error instanceof Error ? error.message : ''
+                }`.trim(),
               );
             });
-          } else if (state === 'out') {
-            stopOfficeTracking().catch(error => {
-              console.error('Unable to stop office background tracking:', error);
-            });
           } else if (
+            state === 'in' &&
             canTrackOffice &&
-            IS_ANDROID &&
-            !hasBackgroundPermission
+            !hasTrackingPermission
           ) {
             Alert.alert(
               'Background tracking unavailable',
-              'Check-in succeeded, but background location permission is required for automatic checkout.',
+              'Check-in succeeded, but Always location permission is required for automatic checkout.',
             );
           } else if (
+            state === 'in' &&
             canTrackOffice &&
-            IS_ANDROID &&
             !hasNotificationPermission
           ) {
             Alert.alert(
               'Checkout notifications disabled',
               'Automatic checkout will work, but notifications are disabled. Allow notifications to be alerted when checked out.',
+            );
+          } else if (
+            state === 'in' &&
+            projectId !== undefined &&
+            projectId !== null &&
+            !canTrackOffice
+          ) {
+            Alert.alert(
+              'Background tracking unavailable',
+              'Check-in succeeded, but the selected office has invalid or incomplete location settings.',
             );
           }
         },

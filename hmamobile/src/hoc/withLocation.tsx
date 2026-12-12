@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import LocationPermissionModal from 'src/components/layout/locationPermissionModal';
 import HMAModalLoader from 'src/components/styled/molecules/loader/modalLoader';
 import HMAModalOrganism from 'src/components/styled/organism/modal';
@@ -16,29 +16,52 @@ export default function withLocation(Cmp: any) {
     const [isLocationOff, setIsLocationOff] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [position, setPosition] = useState<any>();
+    const isMounted = useRef(false);
+    const permissionRequestInFlight = useRef(false);
 
-    const fetchPermission = async () => {
-      const isEnabled = await ensureLocationPermission();
-
-      if (isEnabled) onCheckLocationOn();
-      setIsPermissionEnabled(isEnabled);
-    };
-
-    const onCheckLocationOn = () => {
-      setIsLoading(true);
-      setIsLocationOff(false);
+    const onCheckLocationOn = useCallback(() => {
+      if (isMounted.current) {
+        setIsLoading(true);
+        setIsLocationOff(false);
+      }
       checkLocationEnabled()
-        .then(position => {
-          setIsLocationOff(false);
-          setPosition(position);
+        .then(currentPosition => {
+          if (isMounted.current) {
+            setIsLocationOff(false);
+            setPosition(currentPosition);
+          }
         })
-        .catch(() => setIsLocationOff(true))
-        .finally(() => setIsLoading(false));
-    };
+        .catch(() => {
+          if (isMounted.current) setIsLocationOff(true);
+        })
+        .finally(() => {
+          if (isMounted.current) setIsLoading(false);
+        });
+    }, []);
+
+    const fetchPermission = useCallback(async () => {
+      if (permissionRequestInFlight.current) return;
+      permissionRequestInFlight.current = true;
+      try {
+        const isEnabled = await ensureLocationPermission();
+        if (!isMounted.current) return;
+        if (isEnabled) onCheckLocationOn();
+        setIsPermissionEnabled(isEnabled);
+      } catch (error) {
+        console.error('Unable to check location permission:', error);
+        if (isMounted.current) setIsPermissionEnabled(false);
+      } finally {
+        permissionRequestInFlight.current = false;
+      }
+    }, [onCheckLocationOn]);
 
     useEffect(() => {
+      isMounted.current = true;
       fetchPermission();
-    }, []);
+      return () => {
+        isMounted.current = false;
+      };
+    }, [fetchPermission]);
 
     // if (isLoading) return <HMAModalLoader isVisible />;
     if (!isPermissionEnabled)

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMutation } from '@tanstack/react-query';
-import { useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import {
   assignBaseURlToAsyncStorage,
   assignBaseURlToAxios,
@@ -28,59 +28,68 @@ export default function useInitial() {
     mutationFn: userLogin,
   });
 
-  const checkToken = async () => {
-    const token = await AsyncStorage.getItem(TOKEN);
-    const url = await AsyncStorage.getItem(BASE_URL);
-    const session = await AsyncStorage.getItem(SESSION);
-    if (token && url && session) {
-      verifyMutate(
-        { token, url },
-        {
-          onSuccess(response) {
-            loginMutate(
-              {
-                token,
-                url,
-              },
-              {
-                onSuccess(loginData) {
-                  console.log('response: ', response);
-                  console.log('loginData: ', loginData);
-                  dispatch(updateAuthSlice({ key: 'baseurl', value: url }));
-                  assignBaseURlToAsyncStorage(url);
-                  assignBaseURlToAxios(url);
-                  assignTokenToAxios(token);
-                  assignSessionToAsyncStorage(loginData?.result?.session);
-                  assignSessionToAxios(loginData?.result?.session);
-                  dispatch(updateAuthSlice({ key: 'isLogin', value: true }));
-                  persistOfficeTrackingAuth(token, url).catch(error => {
-                    console.error(
-                      'Unable to persist native office-tracking credentials:',
-                      error,
-                    );
-                  });
+  const checkToken = useCallback(async () => {
+    try {
+      const token = await AsyncStorage.getItem(TOKEN);
+      const url = await AsyncStorage.getItem(BASE_URL);
+      const session = await AsyncStorage.getItem(SESSION);
+      if (token && url && session) {
+        verifyMutate(
+          { token, url },
+          {
+            onSuccess(response) {
+              loginMutate(
+                {
+                  token,
+                  url,
                 },
-                onError(error) {
-                  console.log('LOGIN ERROR: ', error);
+                {
+                  onSuccess(loginData) {
+                    console.log('response: ', response);
+                    console.log('loginData: ', loginData);
+                    dispatch(updateAuthSlice({ key: 'baseurl', value: url }));
+                    assignBaseURlToAsyncStorage(url);
+                    assignBaseURlToAxios(url);
+                    assignTokenToAxios(token);
+                    assignSessionToAsyncStorage(loginData?.result?.session);
+                    assignSessionToAxios(loginData?.result?.session);
+                    dispatch(updateAuthSlice({ key: 'isLogin', value: true }));
+                    persistOfficeTrackingAuth(token, url).catch(error => {
+                      console.error(
+                        'Unable to persist native office-tracking credentials:',
+                        error,
+                      );
+                    });
+                  },
+                  onError(error) {
+                    console.log('LOGIN ERROR: ', error);
+                  },
                 },
-              },
-            );
+              );
+            },
+            onSettled() {
+              setIsReady(true);
+            },
+            onError(error) {
+              console.log('ERROR: ', error);
+              AsyncStorage.multiRemove([TOKEN, LOGIN_DATA]).catch(storageError => {
+                console.error('Unable to clear an expired session:', storageError);
+              });
+            },
           },
-          onSettled() {
-            setIsReady(true);
-          },
-          onError(error) {
-            console.log('ERROR: ', error);
-            AsyncStorage.multiRemove([TOKEN, LOGIN_DATA]);
-          },
-        },
-      );
-    } else setIsReady(true);
-  };
+        );
+        return;
+      }
+      setIsReady(true);
+    } catch (error) {
+      console.error('Unable to restore the saved session:', error);
+      setIsReady(true);
+    }
+  }, [dispatch, loginMutate, verifyMutate]);
 
   useLayoutEffect(() => {
     checkToken();
-  }, []);
+  }, [checkToken]);
 
   return {
     isLoadingInitial: isPending || !isReady || isLoginMutate,

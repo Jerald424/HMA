@@ -10,9 +10,8 @@ import isEmpty from 'lodash/isEmpty';
 import useGeofenceRestriction from '../hooks/useGeofenceRestriction';
 import { useModal } from 'react-native-modalfy';
 import { faceVerifyRefProp } from 'src/components/layout/faceVerify';
-import { IS_ANDROID } from 'src/utils/variables';
 import {
-  ensureBackgroundLocationPermission,
+  ensureOfficeTrackingLocationPermission,
   ensureCheckoutNotificationPermission,
 } from 'src/function/locationPermission';
 import {
@@ -128,17 +127,19 @@ export default function useFooter({
       Number.isFinite(officeLongitude) &&
       Number.isFinite(officeRadius) &&
       officeRadius > 0;
-    let hasBackgroundPermission = false;
+    let hasTrackingPermission = false;
     let hasNotificationPermission = false;
-    if (isIn && canTrackOffice && IS_ANDROID) {
+    if (isIn && canTrackOffice) {
       try {
-        hasBackgroundPermission = await ensureBackgroundLocationPermission();
-        if (hasBackgroundPermission) {
-          hasNotificationPermission =
-            await ensureCheckoutNotificationPermission();
-        }
+        hasTrackingPermission = await ensureOfficeTrackingLocationPermission();
       } catch (error) {
-        console.error('Unable to request office tracking permissions:', error);
+        console.error('Unable to request office tracking permission:', error);
+      }
+      try {
+        hasNotificationPermission =
+          await ensureCheckoutNotificationPermission();
+      } catch (error) {
+        console.error('Unable to request checkout notification permission:', error);
       }
     }
 
@@ -153,12 +154,19 @@ export default function useFooter({
     setModalType('');
     console.log('payload: ', payload);
     openModal('Loader');
+    if (!isIn) {
+      try {
+        await stopOfficeTracking();
+      } catch (error) {
+        console.error('Unable to stop office tracking before manual checkout:', error);
+      }
+    }
     markAttendance(
       { payload },
       {
         onSuccess(data) {
           console.log('DATA: ', data);
-          if (isIn && canTrackOffice && hasBackgroundPermission) {
+          if (isIn && canTrackOffice && hasTrackingPermission) {
             startOfficeTracking(
               projectId,
               officeLatitude,
@@ -169,26 +177,25 @@ export default function useFooter({
               console.error('Unable to start office background tracking:', error);
               alertRef?.current?.showAlert?.({
                 variant: 'error',
-                message:
-                  'Check-in succeeded, but automatic checkout could not be started.',
+                message: `Check-in succeeded, but automatic checkout could not be started. ${
+                  error instanceof Error ? error.message : ''
+                }`.trim(),
                 title: 'Background tracking unavailable',
               });
             });
-          } else if (!isIn) {
-            stopOfficeTracking().catch(error => {
-              console.error('Unable to stop office background tracking:', error);
-            });
           }
           const needsBackgroundPermission =
-            isIn && canTrackOffice && IS_ANDROID && !hasBackgroundPermission;
+            isIn && canTrackOffice && !hasTrackingPermission;
           const needsNotificationPermission =
-            isIn && canTrackOffice && IS_ANDROID && !hasNotificationPermission;
+            isIn && canTrackOffice && !hasNotificationPermission;
+          const needsOfficeConfig =
+            isIn && projectId !== undefined && projectId !== null && !canTrackOffice;
           alertRef?.current?.showAlert?.(
             needsBackgroundPermission
               ? {
                   variant: 'error',
                   message:
-                    'Check-in succeeded, but background location permission is required for automatic checkout.',
+                    'Check-in succeeded, but Always location permission is required for automatic checkout.',
                   title: 'Background tracking unavailable',
                 }
               : needsNotificationPermission
@@ -197,6 +204,13 @@ export default function useFooter({
                   message:
                     'Automatic checkout will work, but notifications are disabled. Allow notifications to be alerted when checked out.',
                   title: 'Checkout notifications disabled',
+                }
+              : needsOfficeConfig
+              ? {
+                  variant: 'error',
+                  message:
+                    'Check-in succeeded, but the selected office has invalid or incomplete location settings.',
+                  title: 'Background tracking unavailable',
                 }
               : {
                   variant: 'success',

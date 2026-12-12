@@ -19,15 +19,11 @@ const getPermissionForPlatform = () => {
 
 export async function ensureLocationPermission(): Promise<boolean> {
   if (!IS_ANDROID) {
-    const whenInUse = await request(PERMISSIONS.IOS.LOCATION_WHEN_IN_USE);
-
-    if (whenInUse === RESULTS.DENIED || whenInUse === RESULTS.BLOCKED) {
-      return false;
-    }
-
-    // ⚠️ DO NOT REQUEST ALWAYS IMMEDIATELY
-    // iOS will ignore it and return DENIED
-    return true;
+    const permission = PERMISSIONS.IOS.LOCATION_WHEN_IN_USE;
+    const status = await check(permission);
+    if (status === RESULTS.GRANTED) return true;
+    if (status === RESULTS.BLOCKED || status === RESULTS.UNAVAILABLE) return false;
+    return (await request(permission)) === RESULTS.GRANTED;
   }
 
   // Android stays the same
@@ -53,16 +49,39 @@ export async function ensureBackgroundLocationPermission(): Promise<boolean> {
   return (await request(permission)) === RESULTS.GRANTED;
 }
 
+export async function ensureOfficeTrackingLocationPermission(): Promise<boolean> {
+  if (IS_ANDROID) {
+    if (!(await ensureLocationPermission())) return false;
+    return ensureBackgroundLocationPermission();
+  }
+
+  const alwaysPermission = PERMISSIONS.IOS.LOCATION_ALWAYS;
+  const currentAlwaysStatus = await check(alwaysPermission);
+  if (currentAlwaysStatus === RESULTS.GRANTED) return true;
+  if (currentAlwaysStatus === RESULTS.BLOCKED) return false;
+
+  const whenInUsePermission = PERMISSIONS.IOS.LOCATION_WHEN_IN_USE;
+  let whenInUseStatus = await check(whenInUsePermission);
+  if (whenInUseStatus !== RESULTS.GRANTED) {
+    if (whenInUseStatus === RESULTS.BLOCKED) return false;
+    whenInUseStatus = await request(whenInUsePermission);
+  }
+  if (whenInUseStatus !== RESULTS.GRANTED) return false;
+
+  return (await request(alwaysPermission)) === RESULTS.GRANTED;
+}
+
 export async function ensureCheckoutNotificationPermission(): Promise<boolean> {
-  if (!IS_ANDROID) return false;
-  if (Number(Platform.Version) < 33) return true;
+  if (IS_ANDROID && Number(Platform.Version) < 33) return true;
 
   const { status } = await checkNotifications();
-  if (status === RESULTS.GRANTED) return true;
+  if (status === RESULTS.GRANTED || status === RESULTS.LIMITED) return true;
   if (status === RESULTS.BLOCKED) return false;
 
   const result = await requestNotifications(['alert', 'badge', 'sound']);
-  return result.status === RESULTS.GRANTED;
+  return (
+    result.status === RESULTS.GRANTED || result.status === RESULTS.LIMITED
+  );
 }
 
 export const checkLocationEnabled = async () => {

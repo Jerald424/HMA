@@ -1,10 +1,13 @@
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import HMALoader from '../../atoms/loader';
 import HMAModal, { HMAModalProps } from '../../atoms/modal';
 import { useTheme } from 'src/hooks/useTheme';
 
 export default function HMAModalLoader(props: HMAModalProps) {
   const { colors, spacing } = useTheme();
+  return (
+    <Text>Loading</Text>
+  )
   return (
     <HMAModal
       {...props}
