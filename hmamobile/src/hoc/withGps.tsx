@@ -19,7 +19,8 @@ export default function withGPS(Cmp: any) {
         }
         setIsPermissionEnabled(isEnabled);
       } catch (error) {
-        fetchPermission();
+        console.error('Unable to fetch location permission:', error);
+        setIsPermissionEnabled(false);
       }
     };
     useEffect(() => {

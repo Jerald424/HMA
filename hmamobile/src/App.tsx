@@ -12,7 +12,7 @@ import {
   useCaptureProtection,
 } from 'react-native-capture-protection';
 import React, { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getPendingOfficeCheckout,
@@ -27,6 +27,8 @@ export default function App() {
 
   useEffect(() => {
     const enableProtection = async () => {
+      if (__DEV__ && Platform.OS === 'ios') return;
+
       try {
         await CaptureProtection.prevent();
         console.log('Capture protection enabled');

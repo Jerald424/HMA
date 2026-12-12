@@ -235,7 +235,7 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
     finishLocationRequest()
     NSLog("OfficeGeofence location request failed: %@", error.localizedDescription)
     if configuration?.checkoutPending == true {
-      manager.startMonitoringSignificantLocationChanges()
+      scheduleRetry()
     }
   }
 
@@ -304,13 +304,18 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
   private func processCheckoutLocation(_ location: CLLocation) {
     guard let current = configuration, current.checkoutPending, !checkoutInFlight else { return }
     let locationAge = Date().timeIntervalSince(location.timestamp)
-    guard locationAge >= -30, locationAge <= 120, location.horizontalAccuracy >= 0 else {
+    guard locationAge >= -30,
+      locationAge <= 120,
+      location.horizontalAccuracy >= 0,
+      location.horizontalAccuracy <= 500
+    else {
       scheduleRetry()
       return
     }
     let officeLocation = CLLocation(latitude: current.latitude, longitude: current.longitude)
-    guard location.distance(from: officeLocation) > current.radiusMeters else {
-      locationManager.startMonitoringSignificantLocationChanges()
+    let distanceWithAccuracy = location.distance(from: officeLocation) - location.horizontalAccuracy
+    guard distanceWithAccuracy > current.radiusMeters else {
+      scheduleRetry()
       return
     }
     submitCheckout(configuration: current, location: location)
@@ -516,7 +521,12 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
     guard !locationRequestInFlight else { return }
     locationRequestInFlight = true
     let timeout = DispatchWorkItem { [weak self] in
-      self?.finishLocationRequest()
+      guard let self else { return }
+      self.finishLocationRequest()
+      if self.configuration?.checkoutPending == true {
+        NSLog("OfficeGeofence location request timed out")
+        self.scheduleRetry()
+      }
     }
     locationRequestTimeout?.cancel()
     locationRequestTimeout = timeout
@@ -534,7 +544,11 @@ final class OfficeGeofenceManager: NSObject, CLLocationManagerDelegate {
     guard !regionStateRequestInFlight else { return }
     regionStateRequestInFlight = true
     let timeout = DispatchWorkItem { [weak self] in
-      self?.finishRegionStateRequest()
+      guard let self else { return }
+      self.finishRegionStateRequest()
+      if self.configuration?.checkoutPending == true {
+        self.requestCurrentLocation()
+      }
     }
     regionStateRequestTimeout?.cancel()
     regionStateRequestTimeout = timeout
