@@ -10,6 +10,7 @@
 		07B5596F723A4B95B46946C7 /* SpotifyMix-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B66A6F945D81490385D8F1FB /* SpotifyMix-Regular.ttf */; };
 		0C80B921A6F3F58F76C31292 /* libPods-hmamobile.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-hmamobile.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		3C83C8D9E53543F5AA1BF300 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3C83C8D9E53543F5AA1BF301 /* GoogleService-Info.plist */; };
 		210DF8AF79784B139975AFBC /* SpotifyMix-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 40C3F87749F841E990DD40F5 /* SpotifyMix-Medium.ttf */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
@@ -37,6 +38,9 @@
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = hmamobile/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = hmamobile/Info.plist; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = hmamobile/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		3C83C8D9E53543F5AA1BF301 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		3C83C8D9E53543F5AA1BF302 /* hmamobileDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = hmamobileDebug.entitlements; sourceTree = "<group>"; };
+		3C83C8D9E53543F5AA1BF303 /* hmamobileRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = hmamobileRelease.entitlements; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-hmamobile.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-hmamobile.debug.xcconfig"; path = "Target Support Files/Pods-hmamobile/Pods-hmamobile.debug.xcconfig"; sourceTree = "<group>"; };
 		40C3F87749F841E990DD40F5 /* SpotifyMix-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "SpotifyMix-Medium.ttf"; path = "../assets/fonts/SpotifyMix-Medium.ttf"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-hmamobile.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-hmamobile.release.xcconfig"; path = "Target Support Files/Pods-hmamobile/Pods-hmamobile.release.xcconfig"; sourceTree = "<group>"; };
@@ -85,6 +89,9 @@
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
+				3C83C8D9E53543F5AA1BF301 /* GoogleService-Info.plist */,
+				3C83C8D9E53543F5AA1BF302 /* hmamobileDebug.entitlements */,
+				3C83C8D9E53543F5AA1BF303 /* hmamobileRelease.entitlements */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
 			);
@@ -248,6 +255,7 @@
 				EE29C3EB2F2679A700DD43F4 /* facenet.tflite in Resources */,
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
+				3C83C8D9E53543F5AA1BF300 /* GoogleService-Info.plist in Resources */,
 				F2790F4FA79546249261B6EF /* SpotifyMix-Black.ttf in Resources */,
 				EF924C47C3614AAF9A4174AF /* SpotifyMix-Bold.ttf in Resources */,
 				210DF8AF79784B139975AFBC /* SpotifyMix-Medium.ttf in Resources */,
@@ -363,6 +371,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = hmamobile/hmamobileDebug.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -401,6 +410,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = hmamobile/hmamobileRelease.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
