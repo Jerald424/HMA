@@ -209,6 +209,15 @@ ChatGPT can make mistakes. Check important info. See Cookie Preferences.
 4. Done
 7. Done
 8. Done
+9. Done`
+10. Done
+
+
+we have implement the auto-checkout native module in android. replicate this for ios in native module.
+
+Name:HMA Orbit APNs
+Key ID:8W9GY786TF
+Services:Apple Push Notifications service (APNs)
 9. Done
 10. Done
 

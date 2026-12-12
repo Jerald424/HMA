@@ -1,4 +1,3 @@
-import { Text } from 'react-native';
 import { createStackNavigator } from '@react-navigation/stack';
 import AuthNavigator from './navigators/auth';
 import UnAuthNavigator from './navigators/unAuth';
@@ -6,11 +5,7 @@ import { useAuth } from './redux/hooks';
 import useInitial from './hooks/initial/useInitial';
 import HMAModalLoader from './components/styled/molecules/loader/modalLoader';
 import SessionExpires from './components/layout/sessionExpires';
-import { useTheme } from './hooks/useTheme';
-import {
-  CaptureProtection,
-  useCaptureProtection,
-} from 'react-native-capture-protection';
+import { CaptureProtection } from 'react-native-capture-protection';
 import React, { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
@@ -18,27 +13,51 @@ import {
   getPendingOfficeCheckout,
   subscribeToOfficeCheckout,
 } from './native/OfficeGeofence';
+import { initializeFirebaseMessaging } from './function/firebaseMessaging';
+import { useAppDispatch } from './redux/hooks';
+import useUserId from './hooks/useUserId';
+import { fetchNotificationThunk } from './redux/slices/notications/thunk';
 
 const Stack = createStackNavigator();
 export default function App() {
   const queryClient = useQueryClient();
+  const dispatch = useAppDispatch();
   const { isLogin } = useAuth();
-  const { protectionStatus, status } = useCaptureProtection();
+  const employeeId = useUserId();
 
   useEffect(() => {
-    const enableProtection = async () => {
-      if (__DEV__ && Platform.OS === 'ios') return;
-
-      try {
-        await CaptureProtection.prevent();
-        console.log('Capture protection enabled');
-      } catch (error) {
-        console.error('Capture protection failed:', error);
-      }
-    };
-
-    enableProtection();
+    CaptureProtection.prevent().catch(error => {
+      console.error('Capture protection failed:', error);
+    });
   }, []);
+
+  useEffect(() => {
+    if (!isLogin || !employeeId) return;
+
+    let isActive = true;
+    let unsubscribe: () => void = () => { };
+
+    initializeFirebaseMessaging(() => {
+      if (isActive) {
+        dispatch(fetchNotificationThunk({ employee_id: employeeId }));
+      }
+    })
+      .then(cleanup => {
+        if (isActive) {
+          unsubscribe = cleanup;
+        } else {
+          cleanup();
+        }
+      })
+      .catch(error => {
+        console.error('Unable to initialize Firebase Messaging:', error);
+      });
+
+    return () => {
+      isActive = false;
+      unsubscribe();
+    };
+  }, [dispatch, employeeId, isLogin]);
 
   useEffect(() => {
     const handledEventIds = new Set<string>();
@@ -56,7 +75,10 @@ export default function App() {
           if (event) handleCheckout(event);
         })
         .catch(error => {
-          console.error('Unable to retrieve pending office checkout event:', error);
+          console.error(
+            'Unable to retrieve pending office checkout event:',
+            error,
+          );
         });
     };
     const subscription = subscribeToOfficeCheckout(handleCheckout);

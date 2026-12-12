@@ -2,10 +2,13 @@ import { ActionReducerMapBuilder, createAsyncThunk } from '@reduxjs/toolkit';
 import { initialState } from './slice';
 import { fetchNotificationApi } from './api';
 
-export const fetchNotificationThunk = createAsyncThunk(
+export const fetchNotificationThunk = createAsyncThunk<
+  any,
+  { employee_id: number }
+>(
   'get/notification',
-  async payload =>
-    await fetchNotificationApi({ employee_id: payload?.employee_id }),
+  async ({ employee_id }: { employee_id: number }) =>
+    await fetchNotificationApi({ employee_id }),
 );
 
 export default function notificationThunk(
