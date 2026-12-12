@@ -15,6 +15,8 @@
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		883155CD43CD4D64AED2672B /* SpotifyMix-Thin.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EA10CD0E7B814327B97D4D03 /* SpotifyMix-Thin.ttf */; };
 		A368233D2BAA407888FA0375 /* SpotifyMix-Ultra.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0EF93AFC103E4A5792F8E229 /* SpotifyMix-Ultra.ttf */; };
+		AC1C80F13B9340F2A5D41001 /* OfficeGeofence.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1C80F13B9340F2A5D41002 /* OfficeGeofence.swift */; };
+		AC1C80F13B9340F2A5D41003 /* OfficeGeofenceBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = AC1C80F13B9340F2A5D41004 /* OfficeGeofenceBridge.m */; };
 		EE29C3EB2F2679A700DD43F4 /* facenet.tflite in Resources */ = {isa = PBXBuildFile; fileRef = EE29C3EA2F2679A700DD43F4 /* facenet.tflite */; };
 		EE29C3ED2F2679D400DD43F4 /* FaceDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE29C3EC2F2679D200DD43F4 /* FaceDetector.swift */; };
 		EE29C3F12F267A9B00DD43F4 /* FaceEmbeddingExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE29C3F02F267A9900DD43F4 /* FaceEmbeddingExtractor.swift */; };
@@ -44,6 +46,8 @@
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = hmamobile/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = hmamobile/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		924DCA5AE04F4890BC83CC1C /* SpotifyMix-Bold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "SpotifyMix-Bold.ttf"; path = "../assets/fonts/SpotifyMix-Bold.ttf"; sourceTree = "<group>"; };
+		AC1C80F13B9340F2A5D41002 /* OfficeGeofence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficeGeofence.swift; sourceTree = "<group>"; };
+		AC1C80F13B9340F2A5D41004 /* OfficeGeofenceBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OfficeGeofenceBridge.m; sourceTree = "<group>"; };
 		B66A6F945D81490385D8F1FB /* SpotifyMix-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "SpotifyMix-Regular.ttf"; path = "../assets/fonts/SpotifyMix-Regular.ttf"; sourceTree = "<group>"; };
 		EA10CD0E7B814327B97D4D03 /* SpotifyMix-Thin.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "SpotifyMix-Thin.ttf"; path = "../assets/fonts/SpotifyMix-Thin.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
@@ -82,6 +86,7 @@
 				EE29C3E62F26784600DD43F4 /* FaceRecognition */,
 				EE93BE712F2535DD00A17816 /* hmamobile-Bridging-Header.h */,
 				EE93BE6B2F2533AD00A17816 /* FaceSimilarity */,
+				AC1C80F13B9340F2A5D41005 /* OfficeGeofence */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
@@ -128,6 +133,15 @@
 				13B07F961A680F5B00A75B9A /* hmamobile.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		AC1C80F13B9340F2A5D41005 /* OfficeGeofence */ = {
+			isa = PBXGroup;
+			children = (
+				AC1C80F13B9340F2A5D41002 /* OfficeGeofence.swift */,
+				AC1C80F13B9340F2A5D41004 /* OfficeGeofenceBridge.m */,
+			);
+			path = OfficeGeofence;
 			sourceTree = "<group>";
 		};
 		B3E2F41E28C749F1AA16E6FF /* Resources */ = {
@@ -351,6 +365,8 @@
 				EEF9C5FF2F27CD8A006D215B /* UIImage+VisionCrop.swift in Sources */,
 				EE29C3ED2F2679D400DD43F4 /* FaceDetector.swift in Sources */,
 				EE93BE6D2F2533BB00A17816 /* FaceSimilarity.swift in Sources */,
+				AC1C80F13B9340F2A5D41001 /* OfficeGeofence.swift in Sources */,
+				AC1C80F13B9340F2A5D41003 /* OfficeGeofenceBridge.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

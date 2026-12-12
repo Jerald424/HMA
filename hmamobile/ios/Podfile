@@ -1,4 +1,7 @@
 # Resolve react_native_pods.rb with node to allow for hoisting
+# Work around the React Native 0.80.2 Fabric scheduler crash on iOS.
+ENV['RCT_NEW_ARCH_ENABLED'] = '0'
+
 require Pod::Executable.execute_command('node', ['-p',
   'require.resolve(
     "react-native/scripts/react_native_pods.rb",
@@ -13,6 +16,8 @@ prepare_react_native_project!
 
 setup_permissions([
   'LocationWhenInUse',
+  'LocationAlways',
+  'Notifications',
 ])
 
 linkage = ENV['USE_FRAMEWORKS']
