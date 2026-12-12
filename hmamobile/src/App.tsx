@@ -7,7 +7,7 @@ import HMAModalLoader from './components/styled/molecules/loader/modalLoader';
 import SessionExpires from './components/layout/sessionExpires';
 import { CaptureProtection } from 'react-native-capture-protection';
 import React, { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getPendingOfficeCheckout,
@@ -35,7 +35,7 @@ export default function App() {
     if (!isLogin || !employeeId) return;
 
     let isActive = true;
-    let unsubscribe: () => void = () => {};
+    let unsubscribe: () => void = () => { };
 
     initializeFirebaseMessaging(() => {
       if (isActive) {

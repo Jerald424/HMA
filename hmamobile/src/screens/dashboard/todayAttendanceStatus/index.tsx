@@ -44,13 +44,30 @@ function TodayAttendanceStatus() {
   });
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      checkLocationEnabled().then(location => {
-        setUserLocation(location?.coords);
-      });
-    }, 60000);
+    const fetchLocation = () => {
+      checkLocationEnabled()
+        .then(location => {
+          const coords = location?.coords;
+          if (
+            coords &&
+            typeof coords.latitude === 'number' &&
+            typeof coords.longitude === 'number'
+          ) {
+            setUserLocation({
+              latitude: coords.latitude,
+              longitude: coords.longitude,
+            });
+          }
+        })
+        .catch(error => {
+          console.log('Location fetch failed:', error);
+        });
+    };
+
+    fetchLocation();
+    const timer = setInterval(fetchLocation, 60000);
     return () => clearInterval(timer);
-  }, []);
+  }, [setUserLocation]);
 
   return (
     <>

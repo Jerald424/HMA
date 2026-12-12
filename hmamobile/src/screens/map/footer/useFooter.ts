@@ -10,7 +10,6 @@ import isEmpty from 'lodash/isEmpty';
 import useGeofenceRestriction from '../hooks/useGeofenceRestriction';
 import { useModal } from 'react-native-modalfy';
 import { faceVerifyRefProp } from 'src/components/layout/faceVerify';
-import { IS_ANDROID } from 'src/utils/variables';
 import {
   ensureBackgroundLocationPermission,
   ensureCheckoutNotificationPermission,
@@ -130,7 +129,7 @@ export default function useFooter({
       officeRadius > 0;
     let hasBackgroundPermission = false;
     let hasNotificationPermission = false;
-    if (isIn && canTrackOffice && IS_ANDROID) {
+    if (isIn && canTrackOffice) {
       try {
         hasBackgroundPermission = await ensureBackgroundLocationPermission();
         if (hasBackgroundPermission) {
@@ -180,15 +179,15 @@ export default function useFooter({
             });
           }
           const needsBackgroundPermission =
-            isIn && canTrackOffice && IS_ANDROID && !hasBackgroundPermission;
+            isIn && canTrackOffice && !hasBackgroundPermission;
           const needsNotificationPermission =
-            isIn && canTrackOffice && IS_ANDROID && !hasNotificationPermission;
+            isIn && canTrackOffice && !hasNotificationPermission;
           alertRef?.current?.showAlert?.(
             needsBackgroundPermission
               ? {
                   variant: 'error',
                   message:
-                    'Check-in succeeded, but background location permission is required for automatic checkout.',
+                    'Check-in succeeded, but Always/background location access is required for automatic checkout.',
                   title: 'Background tracking unavailable',
                 }
               : needsNotificationPermission
