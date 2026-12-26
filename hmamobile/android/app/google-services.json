@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "644551981806",
-    "project_id": "hospital-management-app-2a607",
-    "storage_bucket": "hospital-management-app-2a607.firebasestorage.app"
+    "project_number": "213110920648",
+    "project_id": "bes-odoo-app",
+    "storage_bucket": "bes-odoo-app.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:644551981806:android:c972773b228adec7fe51ff",
+        "mobilesdk_app_id": "1:213110920648:android:a78e5139e317ffa90a9cfd",
         "android_client_info": {
           "package_name": "com.hmaorbit"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBIiFqHXDLiOgDOQNtY95PyCBefqMbhaJA"
+          "current_key": "AIzaSyDQaZ3lYftN6De90AnyF2hkrq7ICe30cIM"
         }
       ],
       "services": {
@@ -27,4 +27,3 @@
   ],
   "configuration_version": "1"
 }
- 

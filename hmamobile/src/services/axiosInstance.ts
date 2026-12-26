@@ -1,6 +1,6 @@
 import axios from 'axios';
 import sessionExpires from 'src/function/sessionExpires';
-import { IS_ANDROID } from 'src/utils/variables';
+import { APP_VERSION, IS_ANDROID } from 'src/utils/variables';
 
 const axiosInstance = axios.create({
   timeout: 0,
@@ -8,7 +8,7 @@ const axiosInstance = axios.create({
   headers: {
     ['Content-Type']: 'application/json',
     Accept: 'application/json',
-    version: 1.2,
+    version: APP_VERSION,
     source: IS_ANDROID ? 'android' : 'ios',
   },
   responseType: 'json',

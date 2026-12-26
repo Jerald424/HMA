@@ -16,6 +16,9 @@ import {
   checkNotifications,
   requestNotifications,
 } from 'react-native-permissions';
+import axiosInstance from 'src/services/axiosInstance';
+import { APP_VERSION, IS_ANDROID, UUID } from 'src/utils/variables';
+import uuid from 'react-native-uuid';
 
 export const FCM_TOKEN_STORAGE_KEY = '@hma/fcm-token';
 const NOTIFICATION_PERMISSION_PROMPTED_KEY =
@@ -40,10 +43,31 @@ async function ensureNotificationPermission(): Promise<boolean> {
   return result.status === RESULTS.GRANTED;
 }
 
+export const getUUIDv4 = () => uuid.v4();
+export const registerTokenToBackend = async ({
+  fcm_token,
+}: {
+  fcm_token: string;
+}) => {
+  try {
+    const installation_id = await AsyncStorage.getItem(UUID);
+    const response = await axiosInstance.post(`/api/mobile/devices/register`, {
+      installation_id,
+      platform: IS_ANDROID ? 'android' : 'ios',
+      fcm_token: fcm_token,
+      app_version: APP_VERSION,
+    });
+    console.log('FCM TOKEN RESPONSE: ', response);
+  } catch (error) {
+    console.error('Error registering FCM token to backend:', error);
+  }
+};
+
 async function persistToken(token: string): Promise<void> {
   const savedToken = await AsyncStorage.getItem(FCM_TOKEN_STORAGE_KEY);
   if (savedToken !== token) {
     await AsyncStorage.setItem(FCM_TOKEN_STORAGE_KEY, token);
+    await registerTokenToBackend({ fcm_token: token });
   }
 }
 
@@ -60,16 +84,12 @@ export async function initializeFirebaseMessaging(
     return () => undefined;
   }
 
-  if (
-    Platform.OS === 'ios' &&
-    !messaging.isDeviceRegisteredForRemoteMessages
-  ) {
+  if (Platform.OS === 'ios' && !messaging.isDeviceRegisteredForRemoteMessages) {
     try {
       await registerDeviceForRemoteMessages(messaging);
     } catch (error) {
       if (
-        (error as { code?: string })?.code !==
-        'messaging/registration-timeout'
+        (error as { code?: string })?.code !== 'messaging/registration-timeout'
       ) {
         throw error;
       }
@@ -89,10 +109,7 @@ export async function initializeFirebaseMessaging(
   }
 
   const unsubscribeMessage = onMessage(messaging, onNotification);
-  const unsubscribeOpened = onNotificationOpenedApp(
-    messaging,
-    onNotification,
-  );
+  const unsubscribeOpened = onNotificationOpenedApp(messaging, onNotification);
   const unsubscribeTokenRefresh = onTokenRefresh(messaging, refreshedToken => {
     persistToken(refreshedToken).catch(error => {
       console.error('Unable to persist refreshed FCM token:', error);

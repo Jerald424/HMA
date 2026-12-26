@@ -6179,6 +6179,11 @@ react-native-screens@^4.13.1, "react-native-screens@>= 4.0.0":
     react-native-is-edge-to-edge "^1.2.1"
     warn-once "^0.1.0"
 
+react-native-uuid@^4.0.1:
+  version "4.0.1"
+  resolved "https://registry.npmjs.org/react-native-uuid/-/react-native-uuid-4.0.1.tgz"
+  integrity sha512-ZJnEyWjeRwd/NDveZLHP2/SvnEAuXWznTUZvC0jy+rgU2TEpCjOa++UOcPQlG9gqbojUeVVKaP9RsH1PMkFEeQ==
+
 react-native-vision-camera@^4.7.3:
   version "4.7.3"
   resolved "https://registry.npmjs.org/react-native-vision-camera/-/react-native-vision-camera-4.7.3.tgz"
@@ -6192,7 +6197,7 @@ react-native-webview@^13.16.1:
     escape-string-regexp "^4.0.0"
     invariant "2.2.4"
 
-react-native@*, "react-native@^0.0.0-0 || >=0.60 <1.0", "react-native@>= 0.64.3", react-native@>=0.57.0, react-native@>=0.59, react-native@>=0.59.0, react-native@>=0.70.0, react-native@>=0.79.0, react-native@0.80.2:
+react-native@*, "react-native@^0.0.0-0 || >=0.60 <1.0", "react-native@>= 0.64.3", react-native@>=0.57.0, react-native@>=0.59, react-native@>=0.59.0, react-native@>=0.70.0, react-native@>=0.74.0, react-native@>=0.79.0, react-native@0.80.2:
   version "0.80.2"
   resolved "https://registry.npmjs.org/react-native/-/react-native-0.80.2.tgz"
   integrity sha512-6ySV4qTJo/To3lgpG/9Mcg/ZtvExqOVZuT7JVGcO5rS2Bjvl/yUAkQF0hTnbRb2Ch6T5MlKghrM4OeHX+KA9Pg==

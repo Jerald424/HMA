@@ -4,6 +4,9 @@ import { useMemo, useRef, useState } from 'react';
 import { alertRefProp } from 'src/components/styled/template/modal/alert';
 import axiosInstance from 'src/services/axiosInstance';
 import useLoginSuccess from '../login/hooks/useLoginSuccess';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { UUID } from 'src/utils/variables';
+import { getUUIDv4 } from 'src/function/firebaseMessaging';
 
 /*
 “Params”: {
@@ -87,55 +90,56 @@ export const useLoginOtp = () => {
   }, []);
 
   const handleVerify = () => {
-    verifyOtpMutate(
-      {
-        employee_id: routeData?.employee_id,
-        otp,
-      },
-      {
-        onSuccess(data) {
-          console.log('SUCCESS OTP: ', data);
-          loginMutate(
-            {
-              token: data?.result?.token,
-            },
-            {
-              onSuccess(loginData) {
-                onSuccess(data, loginData);
-                console.log('loginData: ', loginData);
+    const installation_id = getUUIDv4();
+    AsyncStorage.setItem(UUID, installation_id);
+    const payload = {
+      employee_id: routeData?.employee_id,
+      otp,
+      installation_id,
+    };
+    verifyOtpMutate(payload, {
+      onSuccess(data) {
+        console.log('SUCCESS OTP: ', data);
+        loginMutate(
+          {
+            token: data?.result?.token,
+          },
+          {
+            onSuccess(loginData) {
+              onSuccess(data, loginData);
+              console.log('loginData: ', loginData);
 
-                console.log('LOGIN SUCCESS OTP: ', data);
-                //                 {
-                //     "jsonrpc": "2.0",
-                //     "id": null,
-                //     "result": {
-                //         "status": "success",
-                //         "message": "Welcome, Abdalrahman Amer Khaleel Faraj!",
-                //         "token": "4e69b1fee8706ec56da8eca74c23e489f4ffe73203fc383d7c005b6930f69e1a",
-                //         "expires_at": "2026-08-26 18:34:16.278062",
-                //         "employee_id": 6111,
-                //         "employee_name": "Abdalrahman Amer Khaleel Faraj"
-                //     }
-                // }
-              },
-              onError(error) {
-                console.log('LOGIN ERROR OTP: ', error);
-              },
+              console.log('LOGIN SUCCESS OTP: ', data);
+              //                 {
+              //     "jsonrpc": "2.0",
+              //     "id": null,
+              //     "result": {
+              //         "status": "success",
+              //         "message": "Welcome, Abdalrahman Amer Khaleel Faraj!",
+              //         "token": "4e69b1fee8706ec56da8eca74c23e489f4ffe73203fc383d7c005b6930f69e1a",
+              //         "expires_at": "2026-08-26 18:34:16.278062",
+              //         "employee_id": 6111,
+              //         "employee_name": "Abdalrahman Amer Khaleel Faraj"
+              //     }
+              // }
             },
-          );
-        },
-        onError(error) {
-          console.log('ERROR OTP: ', error);
-          alertRef.current?.showAlert?.({
-            message: error?.result?.message || 'Something went wrong',
-            title: 'OTP verify failed',
-          });
-        },
-        onSettled() {
-          setOtp('');
-        },
+            onError(error) {
+              console.log('LOGIN ERROR OTP: ', error);
+            },
+          },
+        );
       },
-    );
+      onError(error) {
+        console.log('ERROR OTP: ', error);
+        alertRef.current?.showAlert?.({
+          message: error?.result?.message || 'Something went wrong',
+          title: 'OTP verify failed',
+        });
+      },
+      onSettled() {
+        setOtp('');
+      },
+    });
   };
 
   const onResendInitiate = () => {
