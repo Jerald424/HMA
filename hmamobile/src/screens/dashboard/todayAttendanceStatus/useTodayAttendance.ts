@@ -7,7 +7,6 @@ import { ProjectSelectionRefProp } from './projectSelection';
 import {
   formateDate,
   formatToShortDate,
-  jsDateToDDMMYYYY,
 } from 'src/function/dateConversion';
 
 // “Params”:{
@@ -24,13 +23,11 @@ export const useNoGeoFenceRestriction = () => {
 };
 
 const fetchLastAttendanceRecord = async () => {
-  return await axiosInstance.post('/api/employee/attendance/list', {
+  const response: any = await axiosInstance.post('/api/employee/attendance/status', {
     params: {
-      limit: 1,
-      date_from: jsDateToDDMMYYYY(new Date()),
-      date_to: jsDateToDDMMYYYY(new Date()),
     },
   });
+  return response;
 };
 
 export default function useTodayAttendance() {
@@ -39,14 +36,14 @@ export default function useTodayAttendance() {
   const is_no_geofence_restriction = useNoGeoFenceRestriction();
 
   const { data: lastAttendanceRecord, refetch: refetchLastAttendance } =
-    useQuery({
+    useQuery<any>({
       queryKey: ['today/attendance'],
       queryFn: fetchLastAttendanceRecord,
     });
 
-  const lastAttRecord = lastAttendanceRecord?.result?.records?.[0];
-  const isCheckIn = !!lastAttRecord?.check_in && !lastAttRecord?.check_out;
-  const isCheckOut = lastAttRecord?.check_out;
+  const lastAttRecord = lastAttendanceRecord?.result;
+  const isCheckIn = !!lastAttRecord?.checked_in;
+  const isCheckOut = !lastAttRecord?.checked_in && !!lastAttRecord?.check_in;
 
   const [userLocation, setUserLocation] = useState<{
     longitude: number;
@@ -81,12 +78,9 @@ export default function useTodayAttendance() {
   const checkInOutTime = useMemo(() => {
     try {
       if (!lastAttRecord) return;
-      const [checkIn, checkOut] = [
-        lastAttRecord?.check_in?.split(' '),
-        lastAttRecord?.check_out?.split(' '),
-      ];
-      const isSameDay =
-        !lastAttRecord?.check_out || checkIn?.[0] === checkOut?.[0];
+      if (!lastAttRecord?.check_in) return;
+      const [checkIn] = [lastAttRecord?.check_in?.split(' ')];
+      const isSameDay = true;
       const [formattedCheckIn, formattedCheckOut] = [
         formateDate(lastAttRecord?.check_in),
         formateDate(lastAttRecord?.check_out),
@@ -96,7 +90,7 @@ export default function useTodayAttendance() {
         check_out_time: formattedCheckOut?.time,
         isSameDay,
         check_in_date: formatToShortDate(checkIn?.[0]),
-        check_out_date: formatToShortDate(checkOut?.[0]),
+        check_out_date: undefined,
       };
     } catch (error) {
       console.log('ERROR IN TIME: ', error);

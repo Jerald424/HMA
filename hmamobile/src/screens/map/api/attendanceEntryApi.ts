@@ -10,5 +10,7 @@ export default async function attendanceEntryApi({ payload }) {
   //     "mode": "manual"
   // }
 
-  return await axiosInstance.post('/mark-attendance', payload);
+  return await axiosInstance.post('/api/employee/attendance/mark', {
+    params: payload,
+  });
 }

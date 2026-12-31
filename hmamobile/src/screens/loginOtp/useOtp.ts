@@ -1,6 +1,6 @@
 import { useRoute } from '@react-navigation/native';
 import { useMutation } from '@tanstack/react-query';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { alertRefProp } from 'src/components/styled/template/modal/alert';
 import axiosInstance from 'src/services/axiosInstance';
 import useLoginSuccess from '../login/hooks/useLoginSuccess';
@@ -51,6 +51,7 @@ const resendOtpApi = async (params: any) => {
 
 export const useLoginOtp = () => {
   const [resendCount, setResendCount] = useState(0);
+  const [challengeId, setChallengeId] = useState<string | undefined>();
   const [isResendEnabled, setIsResendEnabled] = useState(true);
   const [otp, setOtp] = useState('');
   const alertRef = useRef<alertRefProp>(null);
@@ -76,8 +77,7 @@ export const useLoginOtp = () => {
 
   const routeData = useMemo(() => {
     try {
-      let data = JSON.parse(route.params);
-      return data;
+      return JSON.parse(route.params);
       //   return {
       //     employee_id: 134,
       //     employee_name: 'Testing Employee',
@@ -87,7 +87,11 @@ export const useLoginOtp = () => {
       //     status: 'otp_sent',
       //   };
     } catch (error) {}
-  }, []);
+  }, [route.params]);
+
+  useEffect(() => {
+    setChallengeId(routeData?.challenge_id);
+  }, [routeData?.challenge_id]);
 
   const handleVerify = () => {
     const installation_id = getUUIDv4();
@@ -95,6 +99,7 @@ export const useLoginOtp = () => {
     const payload = {
       employee_id: routeData?.employee_id,
       otp,
+      challenge_id: challengeId ?? routeData?.challenge_id,
       installation_id,
     };
     verifyOtpMutate(payload, {
@@ -152,6 +157,9 @@ export const useLoginOtp = () => {
       {
         onSuccess(data) {
           console.log('RESEND: DATA: ', data);
+          setChallengeId(
+            data?.result?.challenge_id ?? data?.challenge_id ?? routeData?.challenge_id,
+          );
           alertRef.current?.showAlert?.({
             message: data?.result?.message || 'Otp send successfully!!',
             title: 'OTP resend successfully',

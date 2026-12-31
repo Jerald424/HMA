@@ -32,6 +32,8 @@ import EquipmentDetailScreen from 'src/screens/equipments/detail';
 import LeaveDisplayScreen from 'src/screens/leave/display';
 import NoticesListScreen from 'src/screens/notices/list';
 import NoticeDetailScreen from 'src/screens/notices/detail';
+import AnnouncementsList from 'src/screens/announcements/list';
+import AnnouncementDetail from 'src/screens/announcements/detail';
 
 const Stack = createStackNavigator();
 
@@ -210,6 +212,16 @@ export default function AuthNavigator() {
         name="Notice Detail"
         component={NoticeDetailScreen}
         options={{ title: 'Notice details' }}
+      />
+      <Stack.Screen
+        name="Announcements"
+        component={AnnouncementsList}
+        options={{ title: 'HR Announcements' }}
+      />
+      <Stack.Screen
+        name="Announcement Detail"
+        component={AnnouncementDetail}
+        options={{ title: 'Announcement' }}
       />
     </Stack.Navigator>
   );

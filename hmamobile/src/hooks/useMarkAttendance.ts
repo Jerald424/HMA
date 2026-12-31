@@ -12,7 +12,9 @@ import axiosInstance from 'src/services/axiosInstance';
  * @returns 
  */
 const markAttendanceApi = async (payload: any) => {
-  const response = await axiosInstance.post('/api/mark-attendance', payload);
+  const response = await axiosInstance.post('/api/employee/attendance/mark', {
+    params: payload,
+  });
   return response;
 };
 

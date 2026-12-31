@@ -72,6 +72,13 @@ const MENU_ITEMS: MenuItem[] = [
     icon: 'attendance-correction-color',
     colors: { bg: '#91124914' },
   },
+  {
+    label: 'Announcements',
+    key: 'Announcements',
+    link: 'Announcements',
+    icon: 'notices',
+    colors: { bg: '#32537214' },
+  },
   // {
   //   label: '',
   //   key: 'dummy',

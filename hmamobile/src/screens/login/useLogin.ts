@@ -12,6 +12,8 @@ import {
   ACCOUNTS,
   BASE_URL,
   LOGIN_DATA,
+  REFRESH_EXPIRES_AT,
+  REFRESH_TOKEN,
   SESSION,
   TOKEN,
 } from 'src/utils/variables';
@@ -36,11 +38,18 @@ export const assignSessionToAsyncStorage = (session: string) => {
 };
 
 export const removeTokenFromAxios = () => {
-  axiosInstance.defaults.headers[TOKEN] = null;
+  axiosInstance.defaults.headers['Authorization'] = null;
+  axiosInstance.defaults.headers['session_id'] = null;
 };
 
 export const removeTokenFromAsyncStorage = () => {
-  AsyncStorage.removeItem(TOKEN);
+  AsyncStorage.multiRemove([
+    TOKEN,
+    REFRESH_TOKEN,
+    REFRESH_EXPIRES_AT,
+    SESSION,
+    LOGIN_DATA,
+  ]);
 };
 
 export const assignBaseURlToAxios = (url: string) => {

@@ -5,7 +5,9 @@ import Container from 'src/components/styled/atoms/container';
 import axiosInstance from 'src/services/axiosInstance';
 
 const getResignationList = async () => {
-  return axiosInstance.post('/api/employee/resignations/list', {});
+  return axiosInstance.post('/api/employee/resignations/list', {
+    params: { offset: 0, limit: 20 },
+  });
 };
 
 export default function ResignationListScreen() {

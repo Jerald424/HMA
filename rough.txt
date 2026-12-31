@@ -226,3 +226,5 @@ From hmamobile/ios, run pod install (the permission-handler Pod setup changed).
 Open hmamobile.xcworkspace in Xcode, select your signing team, then build/run on a real iPhone.
 Check in and grant Always location access and notifications. Background-test by locking the phone and leaving the office area; verify the server checkout, app attendance refresh, and notification.
 For production, archive and test through TestFlight first. App Review may ask why background location is needed; the usage description and location background mode are configured.
+
+hr-app -> hr-ios -> hr-api-change

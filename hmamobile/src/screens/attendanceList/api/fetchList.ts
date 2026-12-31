@@ -17,17 +17,16 @@ export default function fetchAttendanceApi({
   date,
   project_id,
 }: fetchAttendanceProps) {
-  let url = `/attendance-list?offset=${offset}&limit=${LIMIT}&`;
-
+  const params: any = { offset, limit: LIMIT };
   if (date == 'today') {
     const dt = jsDateToDDMMYYYY(new Date());
-    url += `date-from=${dt}&date-to=${dt}&`;
+    params.date_from = dt;
+    params.date_to = dt;
   } else if (!!date) {
     const { start, end } = getRangeForPeriod(date);
-    url += `date-from=${start}&date-to=${end}&`;
+    params.date_from = start;
+    params.date_to = end;
   }
-
-  if (!!project_id) url += `project_id=${project_id}`;
-  console.log('url: ', url);
-  return axiosInstance.get(url);
+  if (!!project_id) params.project_id = project_id;
+  return axiosInstance.post('/api/employee/attendance/list', { params });
 }

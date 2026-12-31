@@ -1,5 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LOGIN_DATA } from 'src/utils/variables';
+import {
+  LOGIN_DATA,
+  REFRESH_EXPIRES_AT,
+  REFRESH_TOKEN,
+} from 'src/utils/variables';
 import {
   assignSessionToAsyncStorage,
   assignSessionToAxios,
@@ -23,6 +27,14 @@ export default function useLoginSuccess() {
       baseUrl ?? (await AsyncStorage.getItem(BASE_URL)) ?? '';
     AsyncStorage.setItem(LOGIN_DATA, JSON.stringify(response));
     assignTokenToAsyncStorage(response?.result?.token);
+    AsyncStorage.setItem(
+      REFRESH_TOKEN,
+      response?.result?.refresh_token ?? '',
+    );
+    AsyncStorage.setItem(
+      REFRESH_EXPIRES_AT,
+      response?.result?.refresh_expires_at ?? '',
+    );
     assignSessionToAsyncStorage(loginData?.result?.session_id);
     assignTokenToAxios(response?.result?.token);
     assignSessionToAxios(loginData?.result?.session_id);

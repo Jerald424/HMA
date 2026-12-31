@@ -37,7 +37,7 @@ export type Approval = {
 // }
 
 async function fetchAttendanceCorrections() {
-  return axiosInstance.post(`/api/employee/attendance/list`, {
+  return axiosInstance.post(`/api/employee/attendance/corrections/list`, {
     params: {
       limit: 200,
       // date_from: '02/09/20206',

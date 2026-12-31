@@ -46,12 +46,14 @@ export default function useInitial() {
                 onSuccess(loginData) {
                   console.log('response: ', response);
                   console.log('loginData: ', loginData);
+                  const session_id =
+                    loginData?.result?.session_id ?? loginData?.result?.session;
                   dispatch(updateAuthSlice({ key: 'baseurl', value: url }));
                   assignBaseURlToAsyncStorage(url);
                   assignBaseURlToAxios(url);
                   assignTokenToAxios(token);
-                  assignSessionToAsyncStorage(loginData?.result?.session);
-                  assignSessionToAxios(loginData?.result?.session);
+                  assignSessionToAsyncStorage(session_id);
+                  assignSessionToAxios(session_id);
                   dispatch(updateAuthSlice({ key: 'isLogin', value: true }));
                   persistOfficeTrackingAuth(token, url).catch(error => {
                     console.error(

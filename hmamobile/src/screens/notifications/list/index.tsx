@@ -17,7 +17,10 @@ const readNotificationApi = async ({
 }: {
   notification_id: number;
 }) => {
-  return await axiosInstance.put(`/api/notifications/${notification_id}/read`);
+  return await axiosInstance.put(
+    `/api/notifications/${notification_id}/read`,
+    { read: true },
+  );
 };
 
 export default function Notifications({ navigation }) {

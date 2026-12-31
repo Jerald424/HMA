@@ -72,6 +72,12 @@ export default function ServicesScreen() {
   ];
   const organization: menuDataProps = [
     {
+      title: 'Announcements',
+      description: 'Read company HR updates',
+      icon: 'notices',
+      link: 'Announcements',
+    },
+    {
       title: 'Equipments',
       description: 'View your equipments',
       icon: 'equipment',
@@ -79,6 +85,12 @@ export default function ServicesScreen() {
     },
     {
       title: 'Notices',
+      description: 'View organization notices',
+      icon: 'notices',
+      link: 'Notices',
+    },
+    {
+      title: '',
       description: 'View organization notices',
       icon: 'notices',
       link: 'Notices',

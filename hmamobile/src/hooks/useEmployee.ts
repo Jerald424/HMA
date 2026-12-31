@@ -9,11 +9,15 @@ import useItemPerCount from './useItemPerCount';
 import isEmpty from 'lodash/isEmpty';
 
 const fetchEmployee = async () => {
-  const response = await axiosInstance.get('api/employee-list', {
-    timeout: 0,
-  });
+  const response: any = await axiosInstance.post(
+    '/api/employees',
+    { params: { offset: 0, limit: 500, search: '' } },
+    { timeout: 0 },
+  );
   const domain = await AsyncStorage.getItem(BASE_URL);
-  return response?.map(res => {
+  const employees: any[] =
+    response?.result?.employees ?? response?.employees ?? [];
+  return employees.map(res => {
     delete res['image'];
     Object.assign(res, { imageUrl: `${domain}${res?.url}` });
     delete res['url'];

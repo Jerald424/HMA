@@ -19,6 +19,7 @@ import {
   startOfficeTracking,
   stopOfficeTracking,
 } from 'src/native/OfficeGeofence';
+import { getUUIDv4 } from 'src/function/firebaseMessaging';
 
 export type ProjectSelectionRefProp = {
   onCheckInOut: (arg: 'in' | 'out') => void;
@@ -36,6 +37,7 @@ const markAtt = async (payload: any) => {
   let params = {
     ...payload,
     date: formatAttendanceDate(),
+    operation_uuid: getUUIDv4(),
   };
   console.log('params: ', params);
   return await axiosInstance.post('/api/employee/attendance/mark', { params });
