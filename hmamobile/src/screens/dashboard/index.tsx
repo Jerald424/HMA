@@ -11,6 +11,7 @@ import DashboardMenus from './menu';
 import useUserId from 'src/hooks/useUserId';
 import PendingApprovals from './approvals';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import NotificationPermission from './notificationPermission';
 
 export default function Dashboard() {
   const { colors, spacing, metrics } = useTheme();
@@ -34,6 +35,7 @@ export default function Dashboard() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: spacing.xl }}
         >
+          <NotificationPermission />
           <HMADivider space="sm" />
 
           {/* Attendance first — most time-sensitive */}

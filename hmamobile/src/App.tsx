@@ -1,63 +1,38 @@
 import { createStackNavigator } from '@react-navigation/stack';
-import AuthNavigator from './navigators/auth';
-import UnAuthNavigator from './navigators/unAuth';
-import { useAuth } from './redux/hooks';
-import useInitial from './hooks/initial/useInitial';
-import HMAModalLoader from './components/styled/molecules/loader/modalLoader';
-import SessionExpires from './components/layout/sessionExpires';
-import { CaptureProtection } from 'react-native-capture-protection';
-import React, { useEffect } from 'react';
-import { AppState, Platform } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
+import React, { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
+import { CaptureProtection } from 'react-native-capture-protection';
+import SessionExpires from './components/layout/sessionExpires';
+import Toast, { toastRefFn } from './components/styled/atoms/toast';
+import HMAModalLoader from './components/styled/molecules/loader/modalLoader';
+import { initializeFirebaseMessaging } from './function/firebaseMessaging';
+import useInitial from './hooks/initial/useInitial';
 import {
   getPendingOfficeCheckout,
   subscribeToOfficeCheckout,
 } from './native/OfficeGeofence';
-import { initializeFirebaseMessaging } from './function/firebaseMessaging';
-import { useAppDispatch } from './redux/hooks';
-import useUserId from './hooks/useUserId';
-import { fetchNotificationThunk } from './redux/slices/notications/thunk';
+import AuthNavigator from './navigators/auth';
+import UnAuthNavigator from './navigators/unAuth';
+import { useAuth } from './redux/hooks';
 
 const Stack = createStackNavigator();
 export default function App() {
   const queryClient = useQueryClient();
-  const dispatch = useAppDispatch();
   const { isLogin } = useAuth();
-  const employeeId = useUserId();
+  const toastRef = useRef<toastRefFn>(null);
+
+  useEffect(() => {
+    initializeFirebaseMessaging(() => {
+      toastRef.current?.showToast?.('New notification received', 'info');
+    });
+  }, [toastRef]);
 
   useEffect(() => {
     CaptureProtection.prevent().catch(error => {
       console.error('Capture protection failed:', error);
     });
   }, []);
-
-  useEffect(() => {
-    if (!isLogin || !employeeId) return;
-
-    let isActive = true;
-    let unsubscribe: () => void = () => { };
-
-    initializeFirebaseMessaging(() => {
-      if (isActive) {
-        dispatch(fetchNotificationThunk({ employee_id: employeeId }));
-      }
-    })
-      .then(cleanup => {
-        if (isActive) {
-          unsubscribe = cleanup;
-        } else {
-          cleanup();
-        }
-      })
-      .catch(error => {
-        console.error('Unable to initialize Firebase Messaging:', error);
-      });
-
-    return () => {
-      isActive = false;
-      unsubscribe();
-    };
-  }, [dispatch, employeeId, isLogin]);
 
   useEffect(() => {
     const handledEventIds = new Set<string>();
@@ -96,6 +71,7 @@ export default function App() {
   if (isLoadingInitial) return <HMAModalLoader isVisible />;
   return (
     <>
+      <Toast ref={toastRef} conProps={{ style: { paddingTop: 60 } }} />
       <Stack.Navigator>
         {isLogin ? (
           <Stack.Screen
