@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>API_KEY</key>
-	<string>AIzaSyCLhMQgWnXrVHUgwbWwHs5U-8UVh27HEKI</string>
+	<string>AIzaSyApzIVAP_hHq0hYjnV0kMrGHY42bm1E5Ag</string>
 	<key>GCM_SENDER_ID</key>
-	<string>644551981806</string>
+	<string>213110920648</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
 	<string>com.hmaorbit</string>
 	<key>PROJECT_ID</key>
-	<string>hospital-management-app-2a607</string>
+	<string>bes-odoo-app</string>
 	<key>STORAGE_BUCKET</key>
-	<string>hospital-management-app-2a607.firebasestorage.app</string>
+	<string>bes-odoo-app.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:644551981806:ios:e19f5103f27492f1fe51ff</string>
+	<string>1:213110920648:ios:afb585b7a33e7e770a9cfd</string>
 </dict>
 </plist>
